@@ -66,7 +66,25 @@
   function checkForAmbiguity(sequence) {
     return parseNumberSequence(sequence)
       .map((numbers) => ({ numbers, letters: numbersToLetters(numbers) }))
-      .filter((candidate) => WORDSDB.isValidWord(candidate.letters));
+      .filter((candidate) => WORDSDB.isCommonWord(candidate.letters));
+  }
+
+  // The numbers are shuffled, so every anagram of the answer fits the same puzzle.
+  // Accept one if it's a real word AND matches every running total shown on the tiles.
+  function isAcceptableAnagram(guess) {
+    const answer = state.run.currentWord;
+    if (!answer || guess.length !== answer.length) return false;
+    const sorted = (w) => w.split('').sort().join('');
+    if (sorted(guess) !== sorted(answer)) return false;
+    if (!WORDSDB.isValidWord(guess)) return false;
+    const numbers = wordToNumbers(guess);
+    let sum = 0;
+    for (let i = 0; i < numbers.length; i++) {
+      sum += numbers[i];
+      const shown = state.run.checkpointSums && state.run.checkpointSums[i];
+      if (shown !== undefined && shown !== sum) return false;
+    }
+    return true;
   }
 
   function pickSumCheckpoints(wordLength, count) {
@@ -378,6 +396,7 @@
     const checkpoints = pickSumCheckpoints(wordLength, tier.sumHints);
     const numbers = wordToNumbers(state.run.currentWord);
     let cumulative = 0;
+    state.run.checkpointSums = {};
 
     for (let i = 0; i < wordLength; i++) {
       const wrapper = document.createElement('div');
@@ -400,6 +419,7 @@
       sumDisplay.className = 'cumulative-sum';
       sumDisplay.setAttribute('aria-hidden', 'true');
       if (checkpoints.has(i)) {
+        state.run.checkpointSums[i] = cumulative;
         sumDisplay.textContent = String(cumulative);
         sumDisplay.title = `Sum of the first ${i + 1} letters' values`;
       } else {
@@ -731,7 +751,7 @@
     const result = state.dom.result;
 
     const isValidWordGuess = WORDSDB.isValidWord(guess);
-    const isCorrect = guess === state.run.currentWord;
+    const isCorrect = guess === state.run.currentWord || isAcceptableAnagram(guess);
 
 
     const guessNumbers = wordToNumbers(guess);

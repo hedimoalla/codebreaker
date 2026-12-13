@@ -36,8 +36,19 @@
     ensureReady();
     const upper = String(word || '').toUpperCase();
     const language = lang || (typeof root.I18n !== 'undefined' ? root.I18n.getLanguage() : 'en');
-    const stmt = db.prepare('SELECT 1 FROM words WHERE word = ? AND lang = ? LIMIT 1');
-    stmt.bind([upper, language]);
+    const stmt = db.prepare('SELECT 1 FROM words WHERE lang = ? AND word = ? LIMIT 1');
+    stmt.bind([language, upper]);
+    const found = stmt.step();
+    stmt.free();
+    return found;
+  }
+
+  function isCommonWord(word, lang) {
+    ensureReady();
+    const upper = String(word || '').toUpperCase();
+    const language = lang || (typeof root.I18n !== 'undefined' ? root.I18n.getLanguage() : 'en');
+    const stmt = db.prepare('SELECT 1 FROM words WHERE lang = ? AND word = ? AND common = 1 LIMIT 1');
+    stmt.bind([language, upper]);
     const found = stmt.step();
     stmt.free();
     return found;
@@ -46,7 +57,7 @@
   function randomWordForLength(length, lang) {
     ensureReady();
     const language = lang || (typeof root.I18n !== 'undefined' ? root.I18n.getLanguage() : 'en');
-    const stmt = db.prepare('SELECT word FROM words WHERE length = ? AND lang = ? ORDER BY RANDOM() LIMIT 1');
+    const stmt = db.prepare('SELECT word FROM words WHERE length = ? AND lang = ? AND common = 1 ORDER BY RANDOM() LIMIT 1');
     stmt.bind([length, language]);
     let word = null;
     if (stmt.step()) word = stmt.getAsObject().word;
@@ -67,7 +78,7 @@
       if (word) return word;
     }
     // Fallback if the requested tier's lengths have no matching words in the DB.
-    const stmt = db.prepare('SELECT word FROM words WHERE lang = ? ORDER BY RANDOM() LIMIT 1');
+    const stmt = db.prepare('SELECT word FROM words WHERE lang = ? AND common = 1 ORDER BY RANDOM() LIMIT 1');
     stmt.bind([language]);
     let word = null;
     if (stmt.step()) word = stmt.getAsObject().word;
@@ -83,10 +94,10 @@
     ensureReady();
     const language = lang || 'en';
     db.run('BEGIN TRANSACTION');
-    const insert = db.prepare('INSERT OR REPLACE INTO words (word, length, lang) VALUES (?, ?, ?)');
+    const insert = db.prepare('INSERT OR REPLACE INTO words (lang, word, length, common) VALUES (?, ?, ?, 1)');
     words.forEach((raw) => {
       const word = String(raw).toUpperCase().trim();
-      if (/^[A-Z]{4,}$/.test(word)) insert.run([word, word.length, language]);
+      if (/^[A-Z]{4,}$/.test(word)) insert.run([language, word, word.length]);
     });
     insert.free();
     db.run('COMMIT');
@@ -101,7 +112,7 @@
     return c;
   }
 
-  const WORDSDB = { init, isValidWord, randomWordForTier, loadCustomList, wordCount };
+  const WORDSDB = { init, isValidWord, isCommonWord, randomWordForTier, loadCustomList, wordCount };
 
   if (typeof module !== 'undefined' && module.exports) {
     module.exports = WORDSDB;

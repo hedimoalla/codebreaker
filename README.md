@@ -13,7 +13,7 @@ Crack scrambled A=1..Z=26 number ciphers to reveal hidden words. Multi-language 
 - Soft-currency (Shards) economy and hints
 
 **Phase 1: Multi-Language Support**
-- English and French word lists (241 EN + 563 FR words)
+- English and French word lists (~140k EN / ~98k FR valid guesses; ~11k EN / ~15k FR curated answers; 2,000+ daily 5-letter words per language)
 - Proper diacritical normalization (é→E, ç→C, etc.)
 - Language-aware SQLite database with `lang` column
 - Automatic language selection from UI menu
@@ -106,7 +106,8 @@ npm run web:serve           # builds www/ and serves it at http://localhost:8080
 To rebuild the word database (multi-language support):
 ```bash
 npm run db:build            # reads English + French sources, outputs words.sqlite
-npm test                    # verify 241 EN + 563 FR words are loaded
+npm test                    # verify the word DB
+npm run words:curate -- --src <dir>  # regenerate data/lists/ (see data/lists/CREDITS.md)
 ```
 
 ## Supabase Setup (Optional Cloud Features)

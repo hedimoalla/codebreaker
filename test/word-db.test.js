@@ -69,3 +69,23 @@ test('random word selection returns words of the requested length and language',
   }
   db.close();
 });
+
+test('curated answer sets are big enough for years of daily words', async () => {
+  const db = await openDb();
+  for (const lang of ['en', 'fr']) {
+    const stmt = db.prepare('SELECT COUNT(*) AS c FROM words WHERE lang = ? AND length = 5 AND common = 1');
+    stmt.bind([lang]);
+    stmt.step();
+    const { c } = stmt.getAsObject();
+    stmt.free();
+    assert.ok(c >= 1826, `${lang} has only ${c} common 5-letter words`);
+    for (let len = 4; len <= 11; len++) {
+      const s2 = db.prepare('SELECT COUNT(*) AS c FROM words WHERE lang = ? AND length = ? AND common = 1');
+      s2.bind([lang, len]);
+      s2.step();
+      assert.ok(s2.getAsObject().c > 100, `${lang} ${len}-letter answers too few`);
+      s2.free();
+    }
+  }
+  db.close();
+});

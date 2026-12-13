@@ -19,6 +19,7 @@ const initSqlJs = require('sql.js');
 const PRIVATE_SOURCE_PATH = path.join(__dirname, '..', 'data', 'words-source.json');
 const FALLBACK_SOURCE_PATH = path.join(__dirname, '..', 'data', 'words-fallback.json');
 const FRENCH_SOURCE_PATH = path.join(__dirname, '..', 'data', 'words-french.json');
+const LISTS_DIR = path.join(__dirname, '..', 'data', 'lists');
 const OUT_DIR = path.join(__dirname, '..', 'src', 'data');
 const OUT_PATH = path.join(OUT_DIR, 'words.sqlite');
 const WASM_DIR = path.dirname(require.resolve('sql.js/dist/sql-wasm.wasm'));
@@ -31,60 +32,70 @@ async function main() {
   const SQL = await initSqlJs({ locateFile: (file) => path.join(WASM_DIR, file) });
   const db = new SQL.Database();
 
+  // `words` holds every valid guess; `common = 1` marks the curated subset that
+  // puzzle answers are drawn from (and that the ambiguity check uses).
   db.run(`
     CREATE TABLE words (
+      lang TEXT NOT NULL,
       word TEXT NOT NULL,
       length INTEGER NOT NULL,
-      lang TEXT NOT NULL,
-      PRIMARY KEY (word, lang)
-    );
-    CREATE INDEX idx_words_lang_length ON words(lang, length);
+      common INTEGER NOT NULL DEFAULT 0,
+      PRIMARY KEY (lang, word)
+    ) WITHOUT ROWID;
+    CREATE INDEX idx_words_common ON words(lang, length) WHERE common = 1;
   `);
 
-  const insert = db.prepare('INSERT OR IGNORE INTO words (word, length, lang) VALUES (?, ?, ?)');
+  // INSERT OR IGNORE then UPDATE so a word listed as common anywhere stays common.
+  const insert = db.prepare('INSERT OR IGNORE INTO words (lang, word, length, common) VALUES (?, ?, ?, ?)');
+  const promote = db.prepare('UPDATE words SET common = 1 WHERE lang = ? AND word = ?');
   let total = 0;
   let rejected = 0;
 
-  // Load and insert English words
-  const englishSource = JSON.parse(fs.readFileSync(englishSourcePath, 'utf-8'));
-  const englishWordsByLength = englishSource.words;
+  function add(lang, raw, common) {
+    const word = String(raw).toUpperCase().trim();
+    if (!/^[A-Z]{4,}$/.test(word)) { rejected += 1; return; }
+    insert.run([lang, word, word.length, common ? 1 : 0]);
+    if (common) promote.run([lang, word]);
+    total += 1;
+  }
 
-  Object.entries(englishWordsByLength).forEach(([lengthKey, list]) => {
-    const expectedLength = Number(lengthKey);
-    list.forEach((raw) => {
-      const word = String(raw).toUpperCase().trim();
-      if (!/^[A-Z]+$/.test(word) || word.length !== expectedLength) {
-        rejected += 1;
-        console.warn(`  ! skipping malformed EN entry "${raw}" (expected length ${expectedLength})`);
-        return;
-      }
-      insert.run([word, word.length, 'en']);
-      total += 1;
-    });
-  });
-
-  // Load and insert French words (if available)
-  if (fs.existsSync(FRENCH_SOURCE_PATH)) {
-    console.log(`Using French word list: ${path.relative(process.cwd(), FRENCH_SOURCE_PATH)}`);
-    const frenchSource = JSON.parse(fs.readFileSync(FRENCH_SOURCE_PATH, 'utf-8'));
-    const frenchWordsByLength = frenchSource.words;
-
-    Object.entries(frenchWordsByLength).forEach(([lengthKey, list]) => {
-      const expectedLength = Number(lengthKey);
+  function addJson(lang, file, common) {
+    const source = JSON.parse(fs.readFileSync(file, 'utf-8'));
+    Object.entries(source.words).forEach(([lengthKey, list]) => {
       list.forEach((raw) => {
-        const word = String(raw).toUpperCase().trim();
-        if (!/^[A-Z]+$/.test(word) || word.length !== expectedLength) {
-          rejected += 1;
-          console.warn(`  ! skipping malformed FR entry "${raw}" (expected length ${expectedLength})`);
-          return;
-        }
-        insert.run([word, word.length, 'fr']);
-        total += 1;
+        if (String(raw).length !== Number(lengthKey)) { rejected += 1; return; }
+        add(lang, raw, common);
       });
     });
   }
 
+  function addList(lang, file, common) {
+    fs.readFileSync(file, 'utf-8').split(/\r?\n/).forEach((line) => {
+      const w = line.trim();
+      if (w && !w.startsWith('#')) add(lang, w, common);
+    });
+  }
+
+  const hasCurated = (lang) => fs.existsSync(path.join(LISTS_DIR, `${lang}.valid.txt`));
+
+  ['en', 'fr'].forEach((lang) => {
+    if (lang === 'en' && usingPrivateSource) {
+      // A private licensed list wins for answers; curated valid words still accept guesses.
+      addJson('en', englishSourcePath, true);
+    }
+    if (hasCurated(lang)) {
+      console.log(`Using curated ${lang.toUpperCase()} lists from data/lists/`);
+      addList(lang, path.join(LISTS_DIR, `${lang}.valid.txt`), false);
+      addList(lang, path.join(LISTS_DIR, `${lang}.common.txt`), true);
+    } else if (lang === 'en' && !usingPrivateSource) {
+      addJson('en', FALLBACK_SOURCE_PATH, true);
+    } else if (lang === 'fr' && fs.existsSync(FRENCH_SOURCE_PATH)) {
+      addJson('fr', FRENCH_SOURCE_PATH, true);
+    }
+  });
+
   insert.free();
+  promote.free();
 
   fs.mkdirSync(OUT_DIR, { recursive: true });
   const bytes = db.export();
