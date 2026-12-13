@@ -812,6 +812,91 @@ input[type='checkbox'] { accent-color: var(--accent); width: 18px; height: 18px;
 .rules-example .example-box { width: 42px; height: 48px; min-width: 42px; font-size: 1.2rem; cursor: default; transform: none; }
 .rules-example-caption { text-align: center; font-size: 0.82rem; color: var(--text-faint); }
 
+/* ---------- Accessibility helpers ---------- */
+.skip-link {
+    position: fixed; top: 8px; left: 8px; z-index: 5000;
+    padding: 8px 14px; border-radius: var(--radius-sm);
+    background: var(--accent); color: var(--accent-ink); font-weight: 800; border: none;
+    transform: translateY(-200%);
+}
+.skip-link:focus { transform: none; }
+.settings-row[hidden] { display: none; }
+.icon-btn.muted { position: relative; }
+.icon-btn.muted::after {
+    content: ''; position: absolute; width: 22px; height: 2px; border-radius: 2px;
+    background: currentColor; transform: rotate(-45deg); opacity: 0.9;
+}
+
+/* ---------- Interactive walkthrough ---------- */
+.tutorial { display: flex; flex-direction: column; gap: var(--space-4); text-align: left; }
+.tut-progress { display: flex; align-items: center; justify-content: space-between; }
+.tut-dots { list-style: none; display: flex; gap: 6px; }
+.tut-dots li { width: 22px; height: 4px; border-radius: 2px; background: var(--line-strong); transition: background var(--dur) var(--ease); }
+.tut-dots li.done { background: color-mix(in srgb, var(--accent) 55%, var(--line-strong)); }
+.tut-dots li.on { background: var(--accent); }
+.tut-count { font-family: var(--font-mono); font-size: 0.75rem; color: var(--text-faint); }
+.tut-step { min-height: 210px; animation: tutIn 260ms var(--ease); }
+.tut-step h3 { font-size: 1.1rem; color: var(--text); margin-bottom: var(--space-2); }
+.tut-step p { margin-bottom: var(--space-4); }
+.tut-row { display: flex; justify-content: center; gap: var(--space-3); flex-wrap: wrap; }
+
+.tut-tile {
+    width: 56px; height: 64px; border-radius: var(--radius-md);
+    background: var(--surface-2); border: 2px solid var(--line-strong); color: var(--text);
+    font-family: var(--font-mono); font-size: 1.6rem; font-weight: 800;
+    transition: transform var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease), background var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
+}
+.tut-tile:hover { transform: translateY(-2px); border-color: var(--accent); }
+.tut-tile.flipped { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-text); animation: tilePop 200ms var(--ease); }
+.tut-total-wrap { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.tut-badge {
+    min-width: 30px; text-align: center; font-family: var(--font-mono); font-size: 0.8rem; font-weight: 700;
+    padding: 3px 8px; border-radius: var(--radius-sm); background: var(--surface-3); color: var(--text-faint);
+}
+.tut-badge.shown { background: var(--sum-soft); color: var(--sum); animation: tilePop 200ms var(--ease); }
+
+.tut-chip {
+    min-width: 46px; text-align: center; padding: 10px 12px; border-radius: var(--radius-sm);
+    background: var(--surface-3); font-family: var(--font-mono); font-size: 1.25rem; font-weight: 800; color: var(--text);
+    animation: tilePop 200ms var(--ease);
+}
+.tut-glued {
+    margin: var(--space-4) auto var(--space-3); text-align: center; letter-spacing: 0.18em;
+    font-family: var(--font-mono); font-size: 1.8rem; font-weight: 800; color: var(--accent-text);
+    padding: var(--space-3); background: var(--surface-2); border: 1px solid var(--line); border-left: 3px solid var(--accent); border-radius: var(--radius-sm);
+}
+.tut-action {
+    display: block; margin: 0 auto; padding: 9px 22px; border-radius: var(--radius-pill);
+    background: var(--accent-soft); color: var(--accent-text); border: 1px solid color-mix(in srgb, var(--accent) 50%, transparent); font-weight: 800;
+}
+.tut-action:hover { border-color: var(--accent); }
+
+.tut-split { display: flex; align-items: center; justify-content: center; margin: var(--space-4) 0 var(--space-3); }
+.tut-digit {
+    width: 40px; height: 54px; display: inline-flex; align-items: center; justify-content: center;
+    font-family: var(--font-mono); font-size: 1.6rem; font-weight: 800; color: var(--text);
+    background: var(--surface-3); border-radius: 8px;
+}
+.tut-gap {
+    width: 22px; height: 54px; background: transparent; border: none; position: relative;
+}
+.tut-gap::before { content: ''; position: absolute; left: 50%; top: 6px; bottom: 6px; width: 2px; border-radius: 2px; background: var(--line-strong); transform: translateX(-50%); transition: all var(--dur-fast) var(--ease); }
+.tut-gap.cut::before { background: var(--accent); width: 3px; box-shadow: 0 0 10px var(--accent-soft); }
+.tut-gap:not(.cut) { width: 4px; } /* joined digits sit together */
+.tut-gap:not(.cut)::before { opacity: 0.25; }
+.tut-gap:hover::before { background: var(--accent); }
+.tut-reading { min-height: 3em; text-align: center; font-size: 0.9rem; color: var(--text-dim); margin-top: var(--space-3); }
+.tut-reading.win { color: var(--ok); font-weight: 700; }
+
+.tut-nav { display: flex; justify-content: space-between; align-items: center; gap: var(--space-3); margin-top: var(--space-2); }
+.tut-nav-main { display: flex; align-items: center; gap: var(--space-3); margin-left: auto; }
+.tut-skip, .tut-back { background: none; border: none; color: var(--text-dim); font-weight: 700; padding: 8px 4px; }
+.tut-skip:hover, .tut-back:hover { color: var(--accent-text); }
+.tut-skip[hidden] { display: none; }
+.tut-next { padding: 11px 26px; }
+
+@keyframes tutIn { from { opacity: 0; transform: translateX(10px); } to { opacity: 1; transform: none; } }
+
 /* ==========================================================================
    Footer, toast, loading
    ========================================================================== */

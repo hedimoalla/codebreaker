@@ -87,6 +87,31 @@
   // ===========================================================================
   // Audio (synthesized — no external asset files)
   // ===========================================================================
+  // ===========================================================================
+  // Haptics — Capacitor's Haptics plugin when present (native apps), otherwise
+  // the Vibration API (Android browsers). iOS Safari has neither, so it no-ops.
+  // ===========================================================================
+  const Haptics = {
+    enabled: true,
+    plugin() { return window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Haptics; },
+    supported() { return Boolean(this.plugin() || navigator.vibrate); },
+    fire(kind) {
+      if (!this.enabled) return;
+      try {
+        const plugin = this.plugin();
+        if (plugin) {
+          if (kind === 'success') plugin.notification({ type: 'SUCCESS' });
+          else if (kind === 'error') plugin.notification({ type: 'ERROR' });
+          else if (kind === 'warn') plugin.notification({ type: 'WARNING' });
+          else plugin.impact({ style: 'LIGHT' });
+          return;
+        }
+        const patterns = { success: [18, 40, 28], error: [45, 30, 45], warn: [30], light: [10] };
+        if (navigator.vibrate) navigator.vibrate(patterns[kind] || patterns.light);
+      } catch { /* haptics are best-effort */ }
+    }
+  };
+
   const AudioFX = (function () {
     let ctx = null;
     let enabled = true;
@@ -214,7 +239,7 @@
       hasSeenRules: false,
       achievements: {},
       purchases: {},
-      settings: { audioEnabled: true, inkTheme: 'default', adsFree: false, showAlphabet: true },
+      settings: { audioEnabled: true, hapticsEnabled: true, inkTheme: 'default', adsFree: false, showAlphabet: true },
       dailyStreak: 0,
       dailyBestRound: 0,
       lastDailyPlayDate: null,
@@ -308,7 +333,7 @@
       'languageToggleBtn', 'themeToggleBtn', 'alphabetToggleBtn', 'alphabetReference',
       'bestRoundValue', 'lifetimeCorrectValue', 'achievementsCountValue', 'alphabetGrid',
       'storeModal', 'storeItems', 'achievementsModal', 'achievementsList',
-      'settingsModal', 'audioToggleCheckbox', 'inkThemeSelect', 'adsStatusLabel', 'cloudSaveToggle',
+      'settingsModal', 'audioToggleCheckbox', 'hapticsToggle', 'hapticsRow', 'skipToPuzzle', 'inkThemeSelect', 'adsStatusLabel', 'cloudSaveToggle',
       'appVersionLabel', 'aboutVersionLabel', 'aboutModal', 'resetProgressBtn',
       'toast', 'loadingOverlay', 'loadingText', 'footerVersion',
       'languageSelect', 'themeSelect',
@@ -367,8 +392,13 @@
       box.dataset.index = String(i);
 
       cumulative += numbers[i];
+      const i18nTiles = window.I18n;
+      let tileLabel = i18nTiles.t('letterOf').replace('{n}', String(i + 1)).replace('{total}', String(wordLength));
+      if (checkpoints.has(i)) tileLabel += `, ${i18nTiles.t('runningTotal').replace('{sum}', String(cumulative))}`;
+      box.setAttribute('aria-label', tileLabel);
       const sumDisplay = document.createElement('div');
       sumDisplay.className = 'cumulative-sum';
+      sumDisplay.setAttribute('aria-hidden', 'true');
       if (checkpoints.has(i)) {
         sumDisplay.textContent = String(cumulative);
         sumDisplay.title = `Sum of the first ${i + 1} letters' values`;
@@ -578,6 +608,7 @@
     state.profile.shards -= cost;
     updateShardsDisplay();
     persistProfile();
+    Haptics.fire('light');
     ANALYTICS.track('hint_used', { round: state.run.round, cost });
 
     const next = boxes[index + 1];
@@ -725,6 +756,7 @@
 
   function handleCorrectGuess(result, indicator, validityText) {
     AudioFX.correct();
+    Haptics.fire('success');
     setTileState('solved', { stagger: 110, lock: true });
     setTimeout(burstConfetti, 150 + state.run.currentWord.length * 110);
     result.classList.add('correct');
@@ -857,6 +889,7 @@
 
   function handleValidButWrongGuess(result, indicator, validityText) {
     AudioFX.incorrect();
+    Haptics.fire('error');
     setTileState('wrong', { stagger: 40, lock: true });
     result.classList.add('incorrect');
     indicator.className = 'validity-indicator invalid';
@@ -887,6 +920,7 @@
 
   function handleInvalidGuess(result, indicator, validityText) {
     AudioFX.invalid();
+    Haptics.fire('warn');
     setTileState('rejected', { stagger: 30 });
     setTimeout(clearTileState, 700);
     result.classList.add('invalid');
@@ -957,6 +991,7 @@
     state.dom.achievementsBtn.title = i18n.t('achievements');
     state.dom.storeBtn.title = i18n.t('store');
     state.dom.settingsBtn.title = i18n.t('settings');
+    document.querySelectorAll('.toolbar .icon-btn').forEach((btn) => btn.setAttribute('aria-label', btn.title));
 
     // Update game stats labels
     document.querySelectorAll('.stat-item').forEach((item, i) => {
@@ -1145,19 +1180,52 @@
   // ===========================================================================
   // Modals / settings
   // ===========================================================================
+  // ---- Modals: focus moves in on open, is trapped while open, and returns on close ----
+  const modalFocusReturn = [];
+
+  function visibleModals() {
+    return Array.from(document.querySelectorAll('.modal-overlay')).filter((m) => !m.hidden);
+  }
+
+  function modalFocusables(overlay) {
+    return Array.from(overlay.querySelectorAll('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'))
+      .filter((el) => !el.disabled && !el.hidden && el.offsetParent !== null);
+  }
+
   function openModal(id) {
-    state.dom[id].hidden = false;
+    const overlay = state.dom[id];
+    modalFocusReturn.push(document.activeElement);
+    overlay.hidden = false;
     if (id === 'storeModal') renderStore();
     if (id === 'achievementsModal') renderAchievements();
+    if (id === 'rulesModal' && window.Tutorial) window.Tutorial.reset();
+    const target = overlay.querySelector('.tut-next:not([hidden])') || modalFocusables(overlay)[0];
+    if (target) setTimeout(() => target.focus(), 0);
   }
-  function closeModal(id) { state.dom[id].hidden = true; }
+
+  function closeModalElement(overlay) {
+    if (overlay.hidden) return;
+    overlay.hidden = true;
+    const back = modalFocusReturn.pop();
+    if (back && back !== document.body && back.focus && document.contains(back)) {
+      back.focus();
+    } else if (!state.dom.gameMenu.classList.contains('hidden')) {
+      // Nothing sensible to return to (e.g. the first-visit walkthrough): land on the home screen's main action.
+      (state.dom.dailyChallengeBtn.hidden ? state.dom.playBtn : state.dom.dailyChallengeBtn).focus();
+    }
+  }
+
+  function closeModal(id) { closeModalElement(state.dom[id]); }
 
   function applySettingsToUi() {
     state.dom.audioToggleCheckbox.checked = state.profile.settings.audioEnabled;
     state.dom.inkThemeSelect.value = state.profile.settings.inkTheme;
     state.dom.cloudSaveToggle.checked = state.profile.settings.cloudSaveEnabled || false;
-    state.dom.audioToggleBtn.textContent = state.profile.settings.audioEnabled ? '\u{1F50A}' : '\u{1F507}';
     state.dom.audioToggleBtn.classList.toggle('muted', !state.profile.settings.audioEnabled);
+    state.dom.audioToggleBtn.setAttribute('aria-pressed', String(state.profile.settings.audioEnabled));
+    Haptics.enabled = state.profile.settings.hapticsEnabled !== false;
+    state.dom.hapticsToggle.checked = Haptics.enabled;
+    state.dom.hapticsRow.hidden = !Haptics.supported();
     state.dom.alphabetReference.hidden = !state.profile.settings.showAlphabet;
     state.dom.alphabetToggleBtn.classList.toggle('muted', !state.profile.settings.showAlphabet);
     state.dom.alphabetToggleBtn.setAttribute('aria-pressed', String(state.profile.settings.showAlphabet));
@@ -1185,7 +1253,9 @@
   async function resetAllProgress() {
     const confirmed = window.confirm('Reset ALL progress? This clears shards, achievements, and stats. This cannot be undone.');
     if (!confirmed) return;
+    const hadSeenRules = state.profile.hasSeenRules;
     state.profile = defaultProfile();
+    state.profile.hasSeenRules = hadSeenRules; // resetting progress shouldn't bring the walkthrough back
     state.run.round = 1;
     state.run.streak = 0;
     applySettingsToUi();
@@ -1241,11 +1311,13 @@
   function showMenu() {
     renderDailyMenuState();
     state.dom.gameMenu.classList.remove('hidden');
+    document.querySelector('.container').inert = true; // keep Tab inside the home screen
     startHomeTimer();
   }
 
   function hideMenu() {
     state.dom.gameMenu.classList.add('hidden');
+    document.querySelector('.container').inert = false;
     stopHomeTimer();
   }
 
@@ -1439,6 +1511,18 @@
   // Wiring
   // ===========================================================================
   function wireEvents() {
+    document.querySelectorAll('.modal-overlay').forEach((overlay) => {
+      const dialog = overlay.querySelector('.modal');
+      const heading = overlay.querySelector('.modal-header h2');
+      if (!dialog) return;
+      dialog.setAttribute('role', 'dialog');
+      dialog.setAttribute('aria-modal', 'true');
+      if (heading) {
+        if (!heading.id) heading.id = `${overlay.id}Title`;
+        dialog.setAttribute('aria-labelledby', heading.id);
+      }
+    });
+
     state.dom.ambiguityToggle.addEventListener('click', () => {
       const open = state.dom.ambiguityWarning.classList.toggle('open');
       state.dom.ambiguityToggle.setAttribute('aria-expanded', String(open));
@@ -1479,12 +1563,35 @@
       btn.addEventListener('click', () => closeModal(btn.dataset.closeModal));
     });
     document.querySelectorAll('.modal-overlay').forEach((overlay) => {
-      overlay.addEventListener('click', (e) => { if (e.target === overlay) overlay.hidden = true; });
+      overlay.addEventListener('click', (e) => { if (e.target === overlay) closeModalElement(overlay); });
     });
     document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') document.querySelectorAll('.modal-overlay').forEach((m) => { m.hidden = true; });
+      const open = visibleModals();
+      if (!open.length) return;
+      const top = open[open.length - 1];
+      if (e.key === 'Escape') {
+        closeModalElement(top);
+      } else if (e.key === 'Tab') {
+        // Keep keyboard focus inside the open dialog.
+        const items = modalFocusables(top);
+        if (!items.length) return;
+        const first = items[0];
+        const last = items[items.length - 1];
+        if (e.shiftKey && (document.activeElement === first || !top.contains(document.activeElement))) { e.preventDefault(); last.focus(); }
+        else if (!e.shiftKey && (document.activeElement === last || !top.contains(document.activeElement))) { e.preventDefault(); first.focus(); }
+      }
     });
 
+    state.dom.hapticsToggle.addEventListener('change', () => {
+      state.profile.settings.hapticsEnabled = state.dom.hapticsToggle.checked;
+      applySettingsToUi();
+      persistProfile();
+      Haptics.fire('light');
+    });
+    state.dom.skipToPuzzle.addEventListener('click', () => {
+      const first = document.querySelector('#letterContainer .letter-box');
+      (first || state.dom.playBtn).focus();
+    });
     state.dom.audioToggleCheckbox.addEventListener('change', () => {
       state.profile.settings.audioEnabled = state.dom.audioToggleCheckbox.checked;
       applySettingsToUi();
@@ -1590,9 +1697,13 @@
     selectDifficulty('medium');
     ANALYTICS.track('game_start', { version, wordCount: WORDSDB.wordCount() });
 
+    // The walkthrough opens by itself on a visitor's very first visit only.
+    // The flag is saved immediately, so closing the tab mid-way never repeats it;
+    // the "?" button (and the home screen link) reopen it on demand.
     if (!state.profile.hasSeenRules) {
       state.profile.hasSeenRules = true;
       persistProfile();
+      openModal('rulesModal');
     }
   }
 
