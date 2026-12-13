@@ -9,16 +9,16 @@
     <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-    <!-- Language Selection Screen -->
-    <div class="game-menu language-screen" id="languageScreen">
-        <div class="menu-content">
-            <h2>CodeBreaker</h2>
-            <p class="menu-subtitle">Crack number sequences to reveal hidden words</p>
-
-            <div class="menu-section" style="margin-top: 40px;">
-                <h3 id="selectLanguageTitle">Select Language</h3>
-                <div class="language-options">
-                    <button class="language-btn" id="enLangBtn" data-language="en">
+    <!-- Home: language, daily challenge, practice -->
+    <div class="game-menu main-menu hidden" id="gameMenu">
+        <div class="menu-content home">
+            <header class="home-head">
+                <div class="home-brand">
+                    <h2>CodeBreaker</h2>
+                    <p class="menu-subtitle" data-i18n="homeTagline">Crack number sequences to reveal hidden words</p>
+                </div>
+                <div class="lang-switch" role="group" aria-label="Language">
+                    <button class="lang-opt" id="enLangBtn" data-language="en" aria-pressed="false" title="English">
                         <svg class="language-flag" viewBox="0 0 60 30" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
                             <clipPath id="ukFlagClip"><path d="M30,15 h30 v15 z v15 h-30 z h-30 v-15 z v-15 h30 z"/></clipPath>
                             <rect width="60" height="30" fill="#012169"/>
@@ -27,92 +27,75 @@
                             <path d="M30,0 v30 M0,15 h60" stroke="#fff" stroke-width="10"/>
                             <path d="M30,0 v30 M0,15 h60" stroke="#C8102E" stroke-width="6"/>
                         </svg>
-                        <span class="language-name">English</span>
-                        <span class="language-daily-status" data-daily-lang="en"></span>
+                        <span class="lang-code">EN</span>
+                        <span class="lang-dot" data-daily-lang="en" aria-hidden="true"></span>
                     </button>
-                    <button class="language-btn" id="frLangBtn" data-language="fr">
+                    <button class="lang-opt" id="frLangBtn" data-language="fr" aria-pressed="false" title="Français">
                         <svg class="language-flag" viewBox="0 0 3 2" aria-hidden="true">
                             <rect width="1" height="2" fill="#002654"/>
                             <rect x="1" width="1" height="2" fill="#fff"/>
                             <rect x="2" width="1" height="2" fill="#CE1126"/>
                         </svg>
-                        <span class="language-name">Français</span>
-                        <span class="language-daily-status" data-daily-lang="fr"></span>
+                        <span class="lang-code">FR</span>
+                        <span class="lang-dot" data-daily-lang="fr" aria-hidden="true"></span>
                     </button>
                 </div>
-                <button class="menu-btn play-btn" id="langScreenMenuBtn" style="width: 100%; margin-top: 20px;" hidden>Back to Menu</button>
-            </div>
+            </header>
 
-            <div class="menu-footer">
-                <a href="privacy.html" class="menu-link">Privacy Policy</a>
-            </div>
-        </div>
-    </div>
-
-    <!-- Game Menu -->
-    <div class="game-menu main-menu hidden" id="gameMenu">
-        <div class="menu-content menu-scrollable">
-            <h2>CodeBreaker</h2>
-            <p class="menu-subtitle">Crack number sequences to reveal hidden words</p>
-
-            <div class="menu-section">
-                <h3 id="rulesTitle">How to Play</h3>
-                <div class="rules-content">
-                    <p><strong data-i18n="rule1">1. The cipher:</strong> <span data-i18n="rule1Desc">Every letter has a number: A=1, B=2, ... Z=26</span></p>
-                    <p><strong data-i18n="rule2">2. The challenge:</strong> <span data-i18n="rule2Desc">Unscramble the shuffled digits into a real word.</span></p>
-                    <p><strong data-i18n="rule3">3. Red cumulative-sum boxes:</strong> <span data-i18n="rule3Desc">Running totals of letter-values added left to right. Use them to verify your splits.</span></p>
-                    <p><strong data-i18n="rule4">4. Multiple interpretations:</strong> <span data-i18n="rule4Desc">Sometimes digits can form different words. You'll see warnings.</span></p>
-                    <p><strong data-i18n="rule5">5. Scribble area:</strong> <span data-i18n="rule5Desc">Scratch space for your notes.</span></p>
-                    <p><strong data-i18n="rule6">6. Hints:</strong> <span data-i18n="rule6Desc">Spend Shards to reveal letters. Shards earned by solving puzzles.</span></p>
-                    <p><strong data-i18n="rule7">7. Difficulty:</strong> <span data-i18n="rule7Desc">Words get longer and checkpoints fewer as you progress.</span></p>
-                </div>
-            </div>
-
-            <div class="menu-section">
-                <h3 id="dailyChallengeTitle">Daily Challenge</h3>
-                <p style="font-size: 0.9em; color: #888; margin: 0 0 10px 0;">One new 5-letter word every 24 hours</p>
-                <button class="menu-btn play-btn" id="dailyChallengeBtn" style="width: 100%; margin-bottom: 10px;">🎯 Play Daily</button>
-                <div id="dailyStats" style="display: none; font-size: 0.85em; color: #666; text-align: center;">
-                  <div>Current Streak: <strong id="dailyStreakValue">0</strong></div>
-                  <div>Best Round: <strong id="dailyBestRoundValue">0</strong></div>
-                </div>
-            </div>
-
-            <div class="menu-section">
-                <h3 id="selectDifficultyTitle">Select Difficulty</h3>
-                <div class="difficulty-options">
-                    <button class="difficulty-btn" id="easyBtn" data-difficulty="easy">
-                        <span class="difficulty-icon">🌱</span>
+            <div class="home-body">
+                <section class="daily-card" id="dailyCard">
+                    <div class="daily-top">
                         <div>
-                            <span class="difficulty-name">Easy</span>
-                            <span class="difficulty-desc">Short words, gentle progression</span>
+                            <h3 class="daily-kicker" id="dailyChallengeTitle" data-i18n="dailyChallenge">Daily Challenge</h3>
+                            <p class="daily-sub" data-i18n="dailySub">One new 5-letter word every day</p>
                         </div>
-                    </button>
-                    <button class="difficulty-btn active" id="mediumBtn" data-difficulty="medium">
-                        <span class="difficulty-icon">⚔️</span>
-                        <div>
-                            <span class="difficulty-name">Medium</span>
-                            <span class="difficulty-desc">Balanced challenge</span>
+                        <div class="streak-pill" id="dailyStats" title="Streak">
+                            <span class="streak-flame" aria-hidden="true">&#128293;</span>
+                            <strong id="dailyStreakValue">0</strong>
                         </div>
-                    </button>
-                    <button class="difficulty-btn" id="hardBtn" data-difficulty="hard">
-                        <span class="difficulty-icon">🔥</span>
-                        <div>
-                            <span class="difficulty-name">Hard</span>
-                            <span class="difficulty-desc">Long words, fast progression</span>
-                        </div>
-                    </button>
-                </div>
+                    </div>
+                    <button class="menu-btn play-btn daily-play" id="dailyChallengeBtn">Play Daily</button>
+                    <div class="daily-result" id="dailyResult" hidden></div>
+                    <div class="daily-countdown">
+                        <span data-i18n="nextWordIn">New word in</span>
+                        <time id="dailyCountdown">--:--:--</time>
+                    </div>
+                </section>
+
+                <section class="practice-card">
+                    <h3 id="selectDifficultyTitle">Select Difficulty</h3>
+                    <div class="difficulty-options">
+                        <button class="difficulty-btn" id="easyBtn" data-difficulty="easy">
+                            <span class="difficulty-icon">🌱</span>
+                            <div>
+                                <span class="difficulty-name">Easy</span>
+                                <span class="difficulty-desc">Short words, gentle progression</span>
+                            </div>
+                        </button>
+                        <button class="difficulty-btn active" id="mediumBtn" data-difficulty="medium">
+                            <span class="difficulty-icon">⚔️</span>
+                            <div>
+                                <span class="difficulty-name">Medium</span>
+                                <span class="difficulty-desc">Balanced challenge</span>
+                            </div>
+                        </button>
+                        <button class="difficulty-btn" id="hardBtn" data-difficulty="hard">
+                            <span class="difficulty-icon">🔥</span>
+                            <div>
+                                <span class="difficulty-name">Hard</span>
+                                <span class="difficulty-desc">Long words, fast progression</span>
+                            </div>
+                        </button>
+                    </div>
+                    <button class="menu-btn play-btn" id="playBtn">Play</button>
+                </section>
             </div>
 
-            <div class="menu-actions">
-                <button class="menu-btn play-btn" id="playBtn">Play</button>
-                <button class="menu-btn settings-btn" id="menuSettingsBtn">⚙️ Settings</button>
-            </div>
-
-            <div class="menu-footer">
-                <a href="privacy.html" class="menu-link">Privacy Policy</a>
-            </div>
+            <nav class="home-links">
+                <button class="home-link-btn" id="menuRulesBtn" data-i18n="howToPlay">How to Play</button>
+                <button class="home-link-btn" id="menuSettingsBtn" data-i18n="settings">Settings</button>
+                <a href="privacy.html" class="menu-link" data-i18n="privacyPolicy">Privacy Policy</a>
+            </nav>
         </div>
     </div>
 
@@ -415,6 +398,7 @@
         </div>
     </div>
 
+    <script src="guard.js"></script>
     <script src="vendor/sql-js/sql-wasm.js"></script>
     <script src="i18n.js"></script>
     <script src="analytics.js"></script>

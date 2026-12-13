@@ -312,9 +312,9 @@
       'appVersionLabel', 'aboutVersionLabel', 'aboutModal', 'resetProgressBtn',
       'toast', 'loadingOverlay', 'loadingText', 'footerVersion',
       'languageSelect', 'themeSelect',
-      'languageScreen', 'enLangBtn', 'frLangBtn', 'langScreenMenuBtn',
-      'gameMenu', 'easyBtn', 'mediumBtn', 'hardBtn', 'playBtn', 'menuSettingsBtn',
-      'dailyChallengeBtn', 'dailyStats', 'dailyStreakValue', 'dailyBestRoundValue'
+      'enLangBtn', 'frLangBtn',
+      'gameMenu', 'easyBtn', 'mediumBtn', 'hardBtn', 'playBtn', 'menuSettingsBtn', 'menuRulesBtn',
+      'dailyChallengeBtn', 'dailyCard', 'dailyStats', 'dailyStreakValue', 'dailyResult', 'dailyCountdown'
     ];
     ids.forEach((id) => { state.dom[id] = q(id); });
   }
@@ -846,7 +846,7 @@
     setTimeout(() => {
       const backBtn = document.getElementById('dailyBackBtn');
       if (backBtn) {
-        backBtn.addEventListener('click', () => showLanguageScreen({ allowBackToMenu: true }));
+        backBtn.addEventListener('click', () => showMenu());
       }
     }, 0);
   }
@@ -1206,45 +1206,107 @@
   // ===========================================================================
   // Game Menu
   // ===========================================================================
-  function showLanguageScreen({ allowBackToMenu = false } = {}) {
-    state.dom.langScreenMenuBtn.hidden = !allowBackToMenu;
-    document.querySelectorAll('[data-daily-lang]').forEach((el) => {
-      const played = todaysDailyResult(el.dataset.dailyLang);
-      el.textContent = played ? `${played.solved ? '✅' : '❌'} ${played.word}` : '';
-    });
-    state.dom.languageScreen.classList.remove('hidden');
+  // ---- Home screen ----
+  let homeTimer = null;
+  let homeDate = null;
+
+  function msToNextUtcMidnight() {
+    const now = new Date();
+    return Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1) - now.getTime();
   }
 
-  function hideLanguageScreen() {
-    state.dom.languageScreen.classList.add('hidden');
+  function formatCountdown(ms) {
+    const total = Math.max(0, Math.floor(ms / 1000));
+    const pad = (n) => String(n).padStart(2, '0');
+    return `${pad(Math.floor(total / 3600))}:${pad(Math.floor((total % 3600) / 60))}:${pad(total % 60)}`;
+  }
+
+  function tickHome() {
+    state.dom.dailyCountdown.textContent = formatCountdown(msToNextUtcMidnight());
+    if (homeDate && homeDate !== getCurrentDate()) renderDailyMenuState(); // a new day started while the page was open
+  }
+
+  function startHomeTimer() {
+    stopHomeTimer();
+    homeDate = getCurrentDate();
+    tickHome();
+    homeTimer = setInterval(tickHome, 1000);
+  }
+
+  function stopHomeTimer() {
+    if (homeTimer) clearInterval(homeTimer);
+    homeTimer = null;
   }
 
   function showMenu() {
     renderDailyMenuState();
     state.dom.gameMenu.classList.remove('hidden');
-  }
-
-  function renderDailyMenuState() {
-    const i18n = window.I18n;
-    const played = todaysDailyResult(i18n.getLanguage());
-    const btn = state.dom.dailyChallengeBtn;
-    btn.disabled = Boolean(played);
-    btn.textContent = played
-      ? `${played.solved ? '✅' : '❌'} ${i18n.t('dailyWord')}: ${played.word}`
-      : `🎯 ${i18n.t('playDaily')}`;
-    btn.title = played ? i18n.t('dailyComeBack') : '';
+    startHomeTimer();
   }
 
   function hideMenu() {
     state.dom.gameMenu.classList.add('hidden');
+    stopHomeTimer();
   }
 
-  function selectLanguageAndContinue(lang) {
+  /** The streak only counts if the last daily was today or yesterday. */
+  function visibleDailyStreak() {
+    const last = state.profile.lastDailyPlayDate;
+    return last === getCurrentDate() || last === getYesterdayDate() ? (state.profile.dailyStreak || 0) : 0;
+  }
+
+  function renderDailyMenuState() {
+    const i18n = window.I18n;
+    const lang = i18n.getLanguage();
+    const played = todaysDailyResult(lang);
+    homeDate = getCurrentDate();
+
+    // Language switch + per-language "done today" dots
+    [['en', state.dom.enLangBtn], ['fr', state.dom.frLangBtn]].forEach(([code, btn]) => {
+      btn.setAttribute('aria-pressed', String(code === lang));
+    });
+    document.querySelectorAll('[data-daily-lang]').forEach((el) => {
+      const result = todaysDailyResult(el.dataset.dailyLang);
+      el.className = `lang-dot${result ? (result.solved ? ' done' : ' missed') : ''}`;
+    });
+
+    // Daily card
+    const btn = state.dom.dailyChallengeBtn;
+    btn.hidden = Boolean(played);
+    btn.disabled = Boolean(played);
+    btn.textContent = `🎯 ${i18n.t('playDaily')}`;
+    state.dom.dailyCard.classList.toggle('done', Boolean(played));
+
+    const resultEl = state.dom.dailyResult;
+    resultEl.hidden = !played;
+    resultEl.textContent = '';
+    if (played) {
+      resultEl.className = `daily-result ${played.solved ? 'solved' : 'missed'}`;
+      const parts = [
+        [played.solved ? '✅' : '❌', 'res-icon'],
+        [played.word, 'res-word']
+      ];
+      if (played.solved && played.solveMs != null) parts.push([`${(played.solveMs / 1000).toFixed(1)}s`, 'res-time']);
+      parts.forEach(([text, cls]) => {
+        const span = document.createElement('span');
+        span.className = cls;
+        span.textContent = text;
+        resultEl.appendChild(span);
+      });
+    }
+
+    const streak = visibleDailyStreak();
+    state.dom.dailyStreakValue.textContent = String(streak);
+    state.dom.dailyStats.classList.toggle('active', streak > 0);
+    state.dom.dailyStats.title = `${i18n.t('dailyStreak')}: ${streak}`;
+    tickHome();
+  }
+
+  function setHomeLanguage(lang) {
     window.I18n.setLanguage(lang);
     state.dom.languageSelect.value = lang;
     updateUILanguage();
-    hideLanguageScreen();
-    showMenu();
+    AudioFX.click();
   }
 
   function selectDifficulty(difficulty) {
@@ -1351,8 +1413,6 @@
   function updateMenuTranslations() {
     const i18n = window.I18n;
     document.getElementById('selectDifficultyTitle').textContent = i18n.t('selectDifficulty');
-    document.getElementById('selectLanguageTitle').textContent = i18n.t('selectLanguage');
-    state.dom.langScreenMenuBtn.textContent = i18n.t('backToMenu');
 
     const playBtn = state.dom.playBtn;
     if (playBtn) playBtn.textContent = i18n.t('play');
@@ -1396,8 +1456,8 @@
     state.dom.clearCanvasBtn.addEventListener('click', clearScribble);
 
     // Language screen buttons
-    state.dom.enLangBtn.addEventListener('click', () => selectLanguageAndContinue('en'));
-    state.dom.frLangBtn.addEventListener('click', () => selectLanguageAndContinue('fr'));
+    state.dom.enLangBtn.addEventListener('click', () => setHomeLanguage('en'));
+    state.dom.frLangBtn.addEventListener('click', () => setHomeLanguage('fr'));
 
     // Menu buttons
     state.dom.easyBtn.addEventListener('click', () => selectDifficulty('easy'));
@@ -1405,14 +1465,8 @@
     state.dom.hardBtn.addEventListener('click', () => selectDifficulty('hard'));
     state.dom.playBtn.addEventListener('click', startGame);
     state.dom.dailyChallengeBtn.addEventListener('click', startDailyChallenge);
-    state.dom.langScreenMenuBtn.addEventListener('click', () => {
-      hideLanguageScreen();
-      showMenu();
-    });
-    state.dom.menuSettingsBtn.addEventListener('click', () => {
-      hideMenu();
-      openModal('settingsModal');
-    });
+    state.dom.menuSettingsBtn.addEventListener('click', () => openModal('settingsModal'));
+    state.dom.menuRulesBtn.addEventListener('click', () => openModal('rulesModal'));
 
     state.dom.rulesBtn.addEventListener('click', () => openModal('rulesModal'));
     state.dom.achievementsBtn.addEventListener('click', () => openModal('achievementsModal'));
@@ -1532,7 +1586,7 @@
 
     state.dom.loadingOverlay.hidden = true;
     updateUILanguage();
-    showLanguageScreen();
+    showMenu();
     selectDifficulty('medium');
     ANALYTICS.track('game_start', { version, wordCount: WORDSDB.wordCount() });
 
