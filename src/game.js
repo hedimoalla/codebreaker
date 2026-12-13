@@ -378,6 +378,7 @@
 
       box.addEventListener('input', function onInput() {
         this.value = this.value.replace(/[^a-zA-Z]/g, '').toUpperCase();
+        this.classList.remove('rejected');
         if (this.value) {
           this.classList.add('filled');
           const next = container.children[i + 1];
@@ -408,6 +409,54 @@
     container.children[0]?.querySelector('.letter-box')?.focus();
   }
 
+  // ---- Tile feedback (checking pulse, solved flip, wrong/rejected shake) ----
+  const prefersReducedMotion = () => window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  function tileBoxes() {
+    return Array.from(state.dom.letterContainer.querySelectorAll('.letter-box'));
+  }
+
+  function setTileState(cls, { stagger = 0, lock = false } = {}) {
+    tileBoxes().forEach((box, i) => {
+      box.classList.remove('checking', 'solved', 'wrong', 'rejected');
+      void box.offsetWidth; // restart the animation if the same class is re-applied
+      box.style.setProperty('--d', `${i * stagger}ms`);
+      if (cls) box.classList.add(cls);
+      if (lock) box.disabled = true;
+    });
+  }
+
+  function clearTileState() {
+    tileBoxes().forEach((box) => box.classList.remove('checking', 'rejected'));
+  }
+
+  function burstConfetti() {
+    if (prefersReducedMotion()) return;
+    const anchor = state.dom.letterContainer.getBoundingClientRect();
+    const colors = ['#ffb454', '#3ddc97', '#e8edf7', '#ff9c6e'];
+    const layer = document.createElement('div');
+    layer.className = 'confetti-layer';
+    document.body.appendChild(layer);
+    const cx = anchor.left + anchor.width / 2;
+    const cy = anchor.top + anchor.height / 2;
+    for (let n = 0; n < 42; n++) {
+      const bit = document.createElement('span');
+      bit.className = 'confetti-bit';
+      bit.style.left = `${cx}px`;
+      bit.style.top = `${cy}px`;
+      bit.style.background = colors[n % colors.length];
+      layer.appendChild(bit);
+      const angle = Math.random() * Math.PI * 2;
+      const dist = 90 + Math.random() * 190;
+      bit.animate([
+        { transform: 'translate(0,0) rotate(0deg)', opacity: 1 },
+        { transform: `translate(${Math.cos(angle) * dist}px, ${Math.sin(angle) * dist - 40}px) rotate(${Math.random() * 540}deg)`, opacity: 1, offset: 0.7 },
+        { transform: `translate(${Math.cos(angle) * dist * 1.1}px, ${Math.sin(angle) * dist + 80}px) rotate(720deg)`, opacity: 0 }
+      ], { duration: 900 + Math.random() * 500, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'forwards' });
+    }
+    setTimeout(() => layer.remove(), 1600);
+  }
+
   function getGuessFromBoxes() {
     return Array.from(state.dom.letterContainer.querySelectorAll('.letter-box'))
       .map((box) => box.value.toUpperCase())
@@ -418,7 +467,7 @@
     state.dom.letterContainer.querySelectorAll('.letter-box-wrapper').forEach((wrapper, index) => {
       const box = wrapper.querySelector('.letter-box');
       box.value = '';
-      box.classList.remove('filled', 'hinted');
+      box.classList.remove('filled', 'hinted', 'rejected');
       if (index === 0) box.focus();
     });
   }
@@ -540,6 +589,7 @@
     indicator.style.display = 'block';
     indicator.className = 'validity-indicator checking';
     validityText.innerHTML = 'Checking your guess<span class="loading-dots">...</span>';
+    setTileState('checking', { stagger: 70 });
 
     setTimeout(() => resolveGuess(guess), 500);
   }
@@ -575,6 +625,8 @@
 
   function handleCorrectGuess(result, indicator, validityText) {
     AudioFX.correct();
+    setTileState('solved', { stagger: 110, lock: true });
+    setTimeout(burstConfetti, 150 + state.run.currentWord.length * 110);
     result.classList.add('correct');
     indicator.className = 'validity-indicator valid';
 
@@ -705,6 +757,7 @@
 
   function handleValidButWrongGuess(result, indicator, validityText) {
     AudioFX.incorrect();
+    setTileState('wrong', { stagger: 40, lock: true });
     result.classList.add('incorrect');
     indicator.className = 'validity-indicator invalid';
     const i18n = window.I18n;
@@ -734,6 +787,8 @@
 
   function handleInvalidGuess(result, indicator, validityText) {
     AudioFX.invalid();
+    setTileState('rejected', { stagger: 30 });
+    setTimeout(clearTileState, 700);
     result.classList.add('invalid');
     indicator.className = 'validity-indicator invalid';
     const i18n = window.I18n;

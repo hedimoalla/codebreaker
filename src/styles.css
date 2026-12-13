@@ -370,7 +370,27 @@ label {
     color: var(--accent-text);
     border-style: dashed;
 }
-.letter-box:disabled { cursor: not-allowed; opacity: 0.7; }
+.letter-box:disabled { cursor: default; opacity: 1; }
+
+/* Feedback states (applied by game.js; --d staggers each tile) */
+.letter-input-container { perspective: 600px; }
+.letter-box.checking { animation: tileCheck 700ms ease-in-out infinite; animation-delay: var(--d, 0ms); }
+.letter-box.solved {
+    background: var(--ok-soft); border-color: var(--ok); color: var(--ok);
+    box-shadow: 0 0 0 4px var(--ok-soft), 0 0 22px -2px var(--ok);
+    animation: tileFlip 560ms var(--ease) both; animation-delay: var(--d, 0ms);
+}
+.letter-box.wrong {
+    background: var(--warn-soft); border-color: var(--warn); color: var(--warn);
+    animation: shake 500ms both; animation-delay: var(--d, 0ms);
+}
+.letter-box.rejected {
+    background: var(--bad-soft); border-color: var(--bad); color: var(--bad);
+    animation: shake 500ms both; animation-delay: var(--d, 0ms);
+}
+
+.confetti-layer { position: fixed; inset: 0; pointer-events: none; z-index: 1200; overflow: hidden; }
+.confetti-bit { position: absolute; width: 8px; height: 12px; border-radius: 2px; will-change: transform, opacity; }
 
 /* ---------- Controls ---------- */
 .game-controls { display: flex; flex-direction: column; gap: var(--space-3); }
@@ -699,6 +719,8 @@ input[type='checkbox'] { accent-color: var(--accent); width: 18px; height: 18px;
 @keyframes spin { to { transform: rotate(360deg); } }
 @keyframes toastIn { from { opacity: 0; transform: translate(-50%, 10px); } to { opacity: 1; transform: translate(-50%, 0); } }
 @keyframes modalIn { from { opacity: 0; transform: translateY(10px) scale(0.98); } to { opacity: 1; transform: none; } }
+@keyframes tileCheck { 0%, 100% { transform: translateY(0); border-color: var(--line-strong); } 50% { transform: translateY(-5px); border-color: var(--accent); } }
+@keyframes tileFlip { 0% { transform: rotateX(0); } 45% { transform: rotateX(90deg); } 100% { transform: rotateX(0); } }
 @keyframes tilePop { 0% { transform: scale(0.88); } 60% { transform: scale(1.06); } 100% { transform: scale(1); } }
 @keyframes shake { 0%, 100% { transform: translateX(0); } 20% { transform: translateX(-6px); } 40% { transform: translateX(6px); } 60% { transform: translateX(-4px); } 80% { transform: translateX(4px); } }
 @keyframes correctPulse { 0% { transform: scale(0.97); } 50% { transform: scale(1.02); } 100% { transform: scale(1); } }
