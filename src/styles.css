@@ -293,24 +293,59 @@ h1::before { content: '> '; color: var(--accent); }
 
 /* ---------- Ambiguity ---------- */
 .ambiguity-warning {
-    padding: var(--space-3) var(--space-4);
     background: var(--warn-soft);
     border: 1px solid color-mix(in srgb, var(--warn) 45%, transparent);
     border-radius: var(--radius-md);
     color: var(--warn);
-    font-weight: 600;
-    font-size: 0.85rem;
     display: none;
+    overflow: hidden;
+    text-align: left;
 }
-.parsing-options { margin-top: var(--space-2); display: flex; gap: var(--space-2); justify-content: center; flex-wrap: wrap; }
+.ambiguity-toggle {
+    width: 100%; display: flex; align-items: center; gap: var(--space-2);
+    padding: 9px var(--space-4); background: none; border: none; color: inherit;
+    font-weight: 700; font-size: 0.85rem; text-align: left;
+}
+.ambiguity-label { flex: 1; }
+.ambiguity-count {
+    font-family: var(--font-mono); font-size: 0.75rem; min-width: 22px; text-align: center;
+    padding: 1px 7px; border-radius: var(--radius-pill);
+    background: color-mix(in srgb, var(--warn) 22%, transparent);
+}
+.ambiguity-chevron {
+    width: 7px; height: 7px; margin: 0 4px 3px 2px;
+    border-right: 2px solid currentColor; border-bottom: 2px solid currentColor;
+    transform: rotate(45deg); transition: transform var(--dur) var(--ease);
+}
+.ambiguity-warning.open .ambiguity-chevron { transform: rotate(-135deg); margin-bottom: -3px; }
+.parsing-options { display: none; padding: 0 var(--space-4) var(--space-3); gap: var(--space-2); flex-wrap: wrap; }
+.ambiguity-warning.open .parsing-options { display: flex; }
 .parsing-option {
-    font-family: var(--font-mono);
-    background: var(--surface);
+    display: inline-flex; align-items: baseline; gap: var(--space-2);
+    background: var(--surface); color: var(--text);
     border: 1px solid color-mix(in srgb, var(--warn) 40%, transparent);
-    color: var(--text);
     padding: 5px 10px; border-radius: var(--radius-sm);
-    font-size: 0.85rem; font-weight: 600;
+    transition: border-color var(--dur-fast) var(--ease), background var(--dur-fast) var(--ease);
 }
+.parsing-option:hover { border-color: var(--warn); }
+.parsing-option.active { border-color: var(--accent); background: var(--accent-soft); }
+.pi-nums { font-family: var(--font-mono); font-size: 0.72rem; color: var(--text-faint); }
+.pi-word { font-family: var(--font-mono); font-size: 0.9rem; font-weight: 800; letter-spacing: 0.06em; }
+
+/* Cipher split preview (chunks of the digit string) */
+.challenge-display .chunk { display: inline-block; padding: 0 0.04em; margin: 0 0.06em; border-radius: 6px; transition: background var(--dur) var(--ease), color var(--dur) var(--ease), opacity var(--dur) var(--ease); }
+.challenge-display.tracking .chunk:not(.matched) { opacity: 0.45; }
+.challenge-display .chunk.matched { background: var(--ok-soft); color: var(--ok); }
+.challenge-display.previewing .chunk { background: var(--surface-3); }
+.challenge-display.previewing .chunk.alt { background: var(--accent-soft); }
+.challenge-display.conflict { border-left-color: var(--bad); }
+.digit-progress {
+    font-size: 0.78rem; font-weight: 600; padding: 4px 10px; border-radius: var(--radius-pill);
+    background: var(--ok-soft); color: var(--ok); border: 1px solid color-mix(in srgb, var(--ok) 40%, transparent);
+    white-space: nowrap;
+}
+.digit-progress[hidden] { display: none; }
+.digit-progress.conflict { background: var(--bad-soft); color: var(--bad); border-color: color-mix(in srgb, var(--bad) 40%, transparent); }
 
 /* ---------- Guess tiles ---------- */
 .input-group { display: flex; flex-direction: column; gap: var(--space-2); }
@@ -777,8 +812,8 @@ input[type='checkbox'] { accent-color: var(--accent); width: 18px; height: 18px;
     .alphabet-reference { order: 7; }
     .scribble-area { order: 8; }
     .game-layout { gap: var(--space-3); }
-    .hint-section { flex-wrap: nowrap; }
-    .word-length-hint, .difficulty-hint { font-size: 0.7rem; padding: 3px 8px; white-space: nowrap; }
+    .hint-section { flex-wrap: wrap; gap: 4px 6px; }
+    .word-length-hint, .difficulty-hint, .digit-progress { font-size: 0.7rem; padding: 3px 8px; white-space: nowrap; }
     .game-info { padding: var(--space-3); }
     .letter-box-wrapper { max-width: 64px; }
     .convert-btn { height: 56px; }

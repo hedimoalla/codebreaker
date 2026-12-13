@@ -186,11 +186,17 @@
                     <div class="hint-text">Hints:</div>
                     <div class="word-length-hint" id="wordLengthHint">Word length: ? letters</div>
                     <div class="difficulty-hint" id="difficultyHint">Difficulty: —</div>
+                    <div class="digit-progress" id="digitProgress" hidden></div>
                 </div>
             </section>
 
             <div class="ambiguity-warning" id="ambiguityWarning" role="status">
-                &#9888;&#65039; Multiple interpretations possible! Here's how the digits could be parsed:
+                <button type="button" class="ambiguity-toggle" id="ambiguityToggle" aria-expanded="false" aria-controls="parsingOptions">
+                    <span class="ambiguity-icon" aria-hidden="true">&#9888;</span>
+                    <span class="ambiguity-label" data-i18n="ambiguityShort">Multiple readings possible</span>
+                    <span class="ambiguity-count" id="ambiguityCount">2</span>
+                    <span class="ambiguity-chevron" aria-hidden="true"></span>
+                </button>
                 <div class="parsing-options" id="parsingOptions"></div>
             </div>
 

@@ -301,7 +301,7 @@
     const ids = [
       'currentRound', 'correctGuesses', 'totalAttempts', 'streakValue',
       'challengeNumbers', 'wordLengthHint', 'difficultyHint',
-      'scribblePad', 'clearCanvasBtn', 'ambiguityWarning', 'parsingOptions',
+      'scribblePad', 'clearCanvasBtn', 'ambiguityWarning', 'ambiguityToggle', 'ambiguityCount', 'parsingOptions', 'digitProgress',
       'letterContainer', 'submitBtn', 'nextWordBtn', 'hintBtn', 'hintCost', 'newGameBtn', 'clearBtn',
       'result', 'resultText', 'validityIndicator', 'validityText',
       'shardsValue', 'audioToggleBtn', 'achievementsBtn', 'storeBtn', 'settingsBtn', 'rulesBtn', 'rulesModal',
@@ -386,6 +386,7 @@
         } else {
           this.classList.remove('filled');
         }
+        updateCipherPreview();
       });
 
       box.addEventListener('keydown', (e) => {
@@ -395,6 +396,7 @@
             prevBox.focus();
             prevBox.value = '';
             prevBox.classList.remove('filled', 'hinted');
+            updateCipherPreview();
           }
         } else if (e.key === 'Enter') {
           submitGuess();
@@ -407,6 +409,7 @@
     }
 
     container.children[0]?.querySelector('.letter-box')?.focus();
+    updateCipherPreview();
   }
 
   // ---- Tile feedback (checking pulse, solved flip, wrong/rejected shake) ----
@@ -457,6 +460,88 @@
     setTimeout(() => layer.remove(), 1600);
   }
 
+  // ---- Cipher split preview: shows how the typed letters use up the digit string ----
+  function typedCounts() {
+    const counts = {};
+    let placed = 0;
+    tileBoxes().forEach((box) => {
+      if (/^[A-Z]$/.test(box.value)) {
+        const n = box.value.charCodeAt(0) - 64;
+        counts[n] = (counts[n] || 0) + 1;
+        placed += 1;
+      }
+    });
+    return { counts, placed };
+  }
+
+  function fitsParsing(numbers, counts) {
+    const have = {};
+    numbers.forEach((n) => { have[n] = (have[n] || 0) + 1; });
+    return Object.keys(counts).every((k) => (have[k] || 0) >= counts[k]);
+  }
+
+  function parsingsForRound() {
+    const seq = state.run.scrambledSequence;
+    if (state.run.parsingsFor !== seq) {
+      const len = state.run.currentWord.length;
+      state.run.parsings = parseNumberSequence(seq).filter((p) => p.length === len);
+      state.run.parsingsFor = seq;
+    }
+    return state.run.parsings;
+  }
+
+  function drawChunks(el, numbers, remaining) {
+    el.textContent = '';
+    numbers.forEach((n, i) => {
+      const chunk = document.createElement('span');
+      chunk.className = 'chunk';
+      chunk.textContent = String(n);
+      if (remaining) {
+        if (remaining[n] > 0) { remaining[n] -= 1; chunk.classList.add('matched'); }
+      } else if (i % 2) {
+        chunk.classList.add('alt');
+      }
+      el.appendChild(chunk);
+    });
+  }
+
+  function updateCipherPreview() {
+    const seq = state.run.scrambledSequence;
+    if (!seq || !state.run.currentWord) return;
+    const el = state.dom.challengeNumbers;
+    const progress = state.dom.digitProgress;
+    el.classList.remove('conflict', 'previewing', 'tracking');
+    progress.className = 'digit-progress';
+
+    if (state.run.previewNumbers) {
+      drawChunks(el, state.run.previewNumbers, null);
+      el.classList.add('previewing');
+      progress.hidden = true;
+      return;
+    }
+
+    const { counts, placed } = typedCounts();
+    if (!placed) {
+      el.textContent = seq;
+      progress.hidden = true;
+      return;
+    }
+
+    const i18n = window.I18n;
+    const parsing = parsingsForRound().find((p) => fitsParsing(p, counts));
+    progress.hidden = false;
+    if (!parsing) {
+      el.textContent = seq;
+      el.classList.add('conflict');
+      progress.classList.add('conflict');
+      progress.textContent = `✕ ${i18n.t('digitsConflict')}`;
+      return;
+    }
+    drawChunks(el, parsing, { ...counts });
+    el.classList.add('tracking');
+    progress.textContent = `${i18n.t('placed')} ${placed}/${state.run.currentWord.length}`;
+  }
+
   function getGuessFromBoxes() {
     return Array.from(state.dom.letterContainer.querySelectorAll('.letter-box'))
       .map((box) => box.value.toUpperCase())
@@ -470,6 +555,7 @@
       box.classList.remove('filled', 'hinted', 'rejected');
       if (index === 0) box.focus();
     });
+    updateCipherPreview();
   }
 
   function useHint() {
@@ -496,6 +582,7 @@
 
     const next = boxes[index + 1];
     if (next) next.focus();
+    updateCipherPreview();
   }
 
   // ===========================================================================
@@ -541,14 +628,27 @@
   function renderAmbiguity(matches) {
     const warning = state.dom.ambiguityWarning;
     const optionsContainer = state.dom.parsingOptions;
+    state.run.previewNumbers = null;
+    warning.classList.remove('open');
+    state.dom.ambiguityToggle.setAttribute('aria-expanded', 'false');
     if (matches.length > 1) {
       warning.style.display = 'block';
+      state.dom.ambiguityCount.textContent = String(matches.length);
       optionsContainer.innerHTML = '';
       matches.forEach((m) => {
-        const el = document.createElement('div');
-        el.className = 'parsing-option';
-        el.textContent = `${m.numbers.join('-')} = ${m.letters}`;
-        optionsContainer.appendChild(el);
+        const chip = document.createElement('button');
+        chip.type = 'button';
+        chip.className = 'parsing-option';
+        chip.title = m.numbers.join('-');
+        chip.innerHTML = `<span class="pi-nums">${m.numbers.join('·')}</span><span class="pi-word">${m.letters}</span>`;
+        chip.addEventListener('click', () => {
+          const same = state.run.previewNumbers && state.run.previewNumbers.join(',') === m.numbers.join(',');
+          optionsContainer.querySelectorAll('.parsing-option').forEach((c) => c.classList.remove('active'));
+          state.run.previewNumbers = same ? null : m.numbers;
+          if (!same) chip.classList.add('active');
+          updateCipherPreview();
+        });
+        optionsContainer.appendChild(chip);
       });
     } else {
       warning.style.display = 'none';
@@ -1279,6 +1379,15 @@
   // Wiring
   // ===========================================================================
   function wireEvents() {
+    state.dom.ambiguityToggle.addEventListener('click', () => {
+      const open = state.dom.ambiguityWarning.classList.toggle('open');
+      state.dom.ambiguityToggle.setAttribute('aria-expanded', String(open));
+      if (!open && state.run.previewNumbers) {
+        state.run.previewNumbers = null;
+        state.dom.parsingOptions.querySelectorAll('.parsing-option').forEach((c) => c.classList.remove('active'));
+        updateCipherPreview();
+      }
+    });
     state.dom.submitBtn.addEventListener('click', submitGuess);
     state.dom.nextWordBtn.addEventListener('click', goToNextWord);
     state.dom.newGameBtn.addEventListener('click', newGame);

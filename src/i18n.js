@@ -49,6 +49,9 @@
       scribblePlaceholder: 'Type your notes here, e.g. 3 1 11 5 = C A K E',
 
       // Ambiguity warning
+      ambiguityShort: 'Multiple readings possible',
+      placed: 'Placed',
+      digitsConflict: 'These letters don\'t fit the digits',
       ambiguityWarning: '⚠️ Multiple interpretations possible! Here\'s how the digits could be parsed:',
 
       // Input
@@ -217,6 +220,9 @@
       scribblePlaceholder: 'Tapez vos notes ici, ex. 3 1 11 5 = C A K E',
 
       // Ambiguity warning
+      ambiguityShort: 'Plusieurs lectures possibles',
+      placed: 'Placées',
+      digitsConflict: 'Ces lettres ne correspondent pas aux chiffres',
       ambiguityWarning: '⚠️ Plusieurs interprétations possibles! Voici comment les chiffres pourraient être analysés:',
 
       // Input
