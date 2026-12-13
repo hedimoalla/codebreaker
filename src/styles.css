@@ -230,7 +230,7 @@ h1::before { content: '> '; color: var(--accent); }
 
 .game-stats {
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: var(--space-2);
     font-size: 0.7rem;
     text-transform: uppercase;
@@ -779,10 +779,13 @@ input[type='checkbox'] { accent-color: var(--accent); width: 18px; height: 18px;
     .letter-box { width: 100%; min-width: 0; height: 64px; font-size: 1.7rem; }
     .convert-btn { height: 56px; }
     .app-footer { display: none; }
-    .top-bar { flex-direction: column; align-items: stretch; }
-    .title-block { text-align: center; }
-    .player-bar { justify-content: space-between; flex-wrap: nowrap; }
-    .toolbar { flex: 1; justify-content: space-between; }
+    /* Row 1: title + shards. Row 2: full-width toolbar with evenly spaced buttons. */
+    .top-bar { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: var(--space-3); }
+    .player-bar { display: contents; }
+    .title-block { text-align: left; }
+    h1 { font-size: 1.3rem; }
+    .toolbar { grid-column: 1 / -1; grid-row: 2; width: 100%; }
+    .toolbar .icon-btn { flex: 1 1 0; min-width: 0; width: auto; }
     .menu-content { padding: var(--space-5) var(--space-4); }
 }
 
@@ -790,14 +793,22 @@ input[type='checkbox'] { accent-color: var(--accent); width: 18px; height: 18px;
     .letter-box { height: 58px; font-size: 1.4rem; border-radius: 10px; }
     .letter-input-container { gap: 6px; }
     .cumulative-sum { font-size: 0.62rem; padding: 2px 4px; }
-    .icon-btn { width: 32px; height: 32px; min-width: 32px; }
     .secondary-controls { grid-template-columns: 1fr 1fr; }
     .hint-btn { grid-column: 1 / -1; }
     .subtitle { display: none; }
 }
 
+@media (max-width: 360px) {
+    .game-stats { grid-template-columns: repeat(4, minmax(0, 1fr)); font-size: 0.6rem; letter-spacing: 0.02em; }
+    .stat-value { font-size: 1.1rem; }
+    .hint-section { flex-wrap: wrap; }
+    .game-info { padding: var(--space-2); }
+    .container { padding-left: var(--space-3); padding-right: var(--space-3); }
+}
+
 @media (pointer: coarse) {
-    .icon-btn { min-width: 40px; height: 40px; }
+    .icon-btn { height: 40px; }
+    .toolbar .icon-btn { min-width: 0; }
     .hint-btn, .clear-btn, .reset-btn { height: 46px; }
 }
 
