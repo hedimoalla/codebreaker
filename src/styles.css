@@ -323,13 +323,18 @@ label {
 
 .letter-input-container {
     display: flex; gap: 8px; justify-content: center; align-items: flex-start;
-    flex-wrap: wrap; padding: var(--space-2) 0 var(--space-1);
+    flex-wrap: nowrap; padding: var(--space-2) 0 var(--space-1);
 }
-.letter-box-wrapper { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.letter-box-wrapper {
+    display: flex; flex-direction: column; align-items: center; gap: 6px;
+    /* Tiles share the row evenly (never wrap) and shrink for long words */
+    flex: 1 1 0; min-width: 0; max-width: 56px;
+    container-type: inline-size;
+}
 
 .cumulative-sum {
     font-family: var(--font-mono);
-    font-size: 0.7rem; font-weight: 700; line-height: 1;
+    font-size: clamp(0.55rem, 24cqw, 0.8rem); font-weight: 700; line-height: 1;
     min-height: 18px;
     color: var(--sum);
     background: var(--sum-soft);
@@ -338,12 +343,12 @@ label {
 }
 
 .letter-box {
-    width: 52px; height: 60px; min-width: 52px;
+    width: 100%; min-width: 0; aspect-ratio: 52 / 60;
     border: 2px solid var(--line-strong);
     border-radius: var(--radius-md);
     text-align: center;
     font-family: var(--font-mono);
-    font-size: 1.7rem; font-weight: 800;
+    font-size: clamp(0.95rem, 50cqw, 2.4rem); font-weight: 800;
     text-transform: uppercase;
     background: var(--surface-2);
     color: var(--text);
@@ -533,10 +538,12 @@ label {
         linear-gradient(var(--grid-line) 1px, transparent 1px),
         linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
     background-size: auto, 32px 32px, 32px 32px;
-    display: flex; align-items: center; justify-content: center;
+    display: flex;
+    overflow-y: auto;
     z-index: 9999;
     padding: var(--space-4);
 }
+.game-menu > .menu-content { margin: auto; }
 .game-menu.hidden, .main-menu.hidden { display: none; }
 .language-screen { position: fixed; }
 
@@ -741,8 +748,7 @@ input[type='checkbox'] { accent-color: var(--accent); width: 18px; height: 18px;
     .stat-value { font-size: 1.5rem; }
     .challenge-display { font-size: clamp(2rem, 3.4vw, 3rem); padding: var(--space-5) var(--space-4); }
     .letter-input-container { gap: 12px; padding-top: var(--space-4); }
-    .letter-box { width: 68px; height: 80px; min-width: 68px; font-size: 2.2rem; }
-    .cumulative-sum { font-size: 0.8rem; }
+    .letter-box-wrapper { max-width: 68px; }
     .convert-btn { height: 58px; font-size: 1.1rem; }
     .hint-btn, .clear-btn, .reset-btn { height: 46px; font-size: 0.9rem; }
     .result { min-height: 64px; }
@@ -774,9 +780,7 @@ input[type='checkbox'] { accent-color: var(--accent); width: 18px; height: 18px;
     .hint-section { flex-wrap: nowrap; }
     .word-length-hint, .difficulty-hint { font-size: 0.7rem; padding: 3px 8px; white-space: nowrap; }
     .game-info { padding: var(--space-3); }
-    .letter-input-container { flex-wrap: wrap; }
-    .letter-box-wrapper { flex: 1 1 38px; max-width: 64px; min-width: 34px; }
-    .letter-box { width: 100%; min-width: 0; height: 64px; font-size: 1.7rem; }
+    .letter-box-wrapper { max-width: 64px; }
     .convert-btn { height: 56px; }
     .app-footer { display: none; }
     /* Row 1: title + shards. Row 2: full-width toolbar with evenly spaced buttons. */
@@ -790,9 +794,9 @@ input[type='checkbox'] { accent-color: var(--accent); width: 18px; height: 18px;
 }
 
 @media (max-width: 420px) {
-    .letter-box { height: 58px; font-size: 1.4rem; border-radius: 10px; }
-    .letter-input-container { gap: 6px; }
-    .cumulative-sum { font-size: 0.62rem; padding: 2px 4px; }
+    .letter-box { border-radius: 10px; }
+    .letter-input-container { gap: 5px; }
+    .cumulative-sum { padding: 2px 4px; }
     .secondary-controls { grid-template-columns: 1fr 1fr; }
     .hint-btn { grid-column: 1 / -1; }
     .subtitle { display: none; }
@@ -818,4 +822,101 @@ input[type='checkbox'] { accent-color: var(--accent); width: 18px; height: 18px;
         animation-iteration-count: 1 !important;
         transition-duration: 0.01ms !important;
     }
+}
+
+
+/* ==========================================================================
+   Short screens (phones in landscape, small laptops): compact two-column board
+   so the answer area + Submit stay in the first viewport. Placed last so it
+   overrides the portrait-phone rules above.
+   ========================================================================== */
+@media (max-height: 520px) {
+    .menu-content { padding: var(--space-4) var(--space-5); }
+    .menu-content h2 { font-size: 1.5rem; }
+    .menu-subtitle { margin-bottom: var(--space-3); }
+    .menu-section { margin-bottom: var(--space-3); }
+}
+
+@media (orientation: landscape) and (max-height: 520px) and (min-width: 520px) {
+    body { padding: 8px max(10px, env(safe-area-inset-left)) 8px; justify-content: flex-start; }
+    .container {
+        flex: none; display: block; min-height: 0; width: 100%; max-width: 1100px;
+        padding: 10px 14px; border: 1px solid var(--line); border-radius: var(--radius-md); box-shadow: var(--shadow-1);
+    }
+    .main-game-area { gap: 8px; }
+    .top-bar { display: flex; flex-direction: row; flex-wrap: nowrap; justify-content: space-between; align-items: center; gap: 10px; }
+    .player-bar { display: flex; flex-wrap: nowrap; }
+    .title-block { text-align: left; }
+    h1 { font-size: 1.1rem; }
+    .subtitle { display: none; }
+    .toolbar { grid-column: auto; width: auto; }
+    .toolbar .icon-btn { flex: none; width: 34px; height: 34px; min-width: 34px; }
+    .shards-pill { padding: 4px 10px; font-size: 0.85rem; }
+
+    .game-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; align-items: start; }
+    .game-col { display: flex; flex-direction: column; gap: 8px; }
+    .game-info { padding: 8px; gap: 6px; }
+    .game-stats { gap: 6px; }
+    .stat-item { padding: 3px 2px; }
+    .stat-value { font-size: 1rem; }
+    .decode-label, .input-group label { display: none; }
+    .game-stats { font-size: 0.55rem; letter-spacing: 0.02em; }
+    .hint-section { flex-wrap: wrap; gap: 4px; }
+    .challenge-display { font-size: 1.5rem; padding: 8px; }
+    .word-length-hint, .difficulty-hint { font-size: 0.68rem; padding: 2px 8px; }
+    .letter-input-container { padding: 0; gap: 6px; flex-wrap: nowrap; }
+    .letter-box-wrapper { max-width: 52px; }
+    .letter-box { aspect-ratio: 1 / 1.05; border-radius: 10px; }
+    .cumulative-sum { min-height: 14px; padding: 2px 4px; }
+    .game-controls { gap: 6px; }
+    .convert-btn { height: 44px; font-size: 0.95rem; }
+    .secondary-controls { grid-template-columns: 1.3fr 1fr 1fr; }
+    .hint-btn { grid-column: auto; }
+    .hint-btn, .clear-btn, .reset-btn { height: 36px; font-size: 0.8rem; }
+    .result { min-height: 40px; padding: 6px 10px; }
+    .result-text { font-size: 0.95rem; }
+    .validity-indicator { padding: 5px 10px; font-size: 0.8rem; }
+    .alphabet-reference { padding: 8px; }
+    .alphabet-grid { grid-template-columns: repeat(auto-fill, minmax(40px, 1fr)); gap: 4px; margin-top: 6px; }
+    .alphabet-item { padding: 3px 1px; font-size: 0.62rem; }
+    .app-footer { display: none; }
+}
+
+/* Portrait tablets: a touch larger than the phone layout */
+@media (min-width: 700px) and (max-width: 999px) and (min-height: 700px) {
+    .container, .menu-content, .app-footer { zoom: 1.12; }
+}
+
+/* Large monitors: scale the whole interface up instead of floating a small card.
+   Height is checked too so ultrawide-but-short screens don't overflow. */
+@media (min-width: 1700px) and (min-height: 900px) {
+    .container, .menu-content, .modal, .app-footer { zoom: 1.25; }
+    .modal { max-height: calc(85vh / 1.25); }
+    .menu-scrollable { max-height: calc(92vh / 1.25); }
+}
+@media (min-width: 2200px) and (min-height: 1200px) {
+    .container, .menu-content, .modal, .app-footer { zoom: 1.6; }
+    .modal { max-height: calc(85vh / 1.6); }
+    .menu-scrollable { max-height: calc(92vh / 1.6); }
+}
+@media (min-width: 3000px) and (min-height: 1600px) {
+    .container, .menu-content, .modal, .app-footer { zoom: 2.1; }
+    .modal { max-height: calc(85vh / 2.1); }
+    .menu-scrollable { max-height: calc(92vh / 2.1); }
+}
+
+/* Short portrait phones (iPhone SE class): reclaim a little height */
+@media (max-width: 600px) and (max-height: 620px) and (orientation: portrait) {
+    .decode-label { display: none; }
+    .convert-btn { height: 50px; }
+    .container { padding-top: var(--space-3); }
+}
+
+/* Foldables / very narrow cover screens */
+@media (max-width: 300px) {
+    .toolbar { flex-wrap: wrap; border-radius: var(--radius-md); }
+    .toolbar .icon-btn { flex: 1 1 22%; height: 40px; }
+    .shards-pill { padding: 4px 8px; font-size: 0.8rem; }
+    h1 { font-size: 1.05rem; }
+    .letter-input-container { gap: 4px; }
 }
