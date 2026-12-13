@@ -12,7 +12,7 @@
   'use strict';
 
   const CONFIG = CONSTANTS.CONFIG;
-  const THEME_COLORS = { default: '#667eea', neon: '#39ff14', gold: '#d4af37' };
+  const THEME_COLORS = { default: 'var(--text)', neon: '#39ff14', gold: '#d4af37' };
 
   // ===========================================================================
   // Cipher helpers
@@ -662,30 +662,30 @@
     const i18n = window.I18n;
     const heading = dailyResult.solved ? i18n.t('dailyComplete') : i18n.t('dailyMissed');
     const timeLine = dailyResult.solved
-      ? `<div style="color: #666; font-size: 0.9em; margin-bottom: 8px;">${i18n.t('dailyTime')}: ${(dailyResult.solveMs / 1000).toFixed(1)}s</div>`
+      ? `<div style="color: var(--text-dim); font-size: 0.9em; margin-bottom: 8px;">${i18n.t('dailyTime')}: ${(dailyResult.solveMs / 1000).toFixed(1)}s</div>`
       : '';
     const shardsLine = shardsEarned
-      ? `<div style="color: #667eea; font-size: 1.1em; font-weight: bold;">+${shardsEarned}◆</div>`
+      ? `<div style="color: var(--accent-text); font-size: 1.1em; font-weight: bold;">+${shardsEarned}◆</div>`
       : '';
 
     const modal = state.dom.result;
     modal.innerHTML = `
       <div style="text-align: center; padding: 40px 20px;">
-        <h2 style="color: #667eea; font-size: 2em; margin-bottom: 20px;">${heading}</h2>
-        <div style="background: rgba(102, 126, 234, 0.1); border-radius: 12px; padding: 30px; margin-bottom: 20px;">
+        <h2 style="color: var(--accent-text); font-size: 2em; margin-bottom: 20px;">${heading}</h2>
+        <div style="background: var(--surface-2); border: 1px solid var(--line); border-radius: 12px; padding: 30px; margin-bottom: 20px;">
           <div style="margin-bottom: 20px;">
-            <div style="color: #666; font-size: 0.9em; margin-bottom: 8px;">${i18n.t('dailyWord')}: <strong>${dailyResult.word}</strong></div>
+            <div style="color: var(--text-dim); font-size: 0.9em; margin-bottom: 8px;">${i18n.t('dailyWord')}: <strong>${dailyResult.word}</strong></div>
             ${timeLine}
             ${shardsLine}
           </div>
-          <hr style="border: none; border-top: 1px solid rgba(102, 126, 234, 0.2); margin: 20px 0;">
+          <hr style="border: none; border-top: 1px solid var(--line); margin: 20px 0;">
           <div style="font-size: 0.95em;">
             <div style="margin: 10px 0;">${i18n.t('dailyStreak')}: <strong>${state.profile.dailyStreak}</strong></div>
             <div style="margin: 10px 0;">${i18n.t('attempts')}: <strong>${dailyResult.attempts}</strong></div>
             <div style="margin: 10px 0;">${i18n.t('dailyComeBack')}</div>
           </div>
         </div>
-        <button id="dailyBackBtn" style="background: #667eea; color: white; border: none; padding: 12px 30px; border-radius: 8px; font-size: 1em; cursor: pointer;">${i18n.t('backToMenu')}</button>
+        <button id="dailyBackBtn" style="background: var(--accent); color: var(--accent-ink); font-weight: 800; border: none; padding: 12px 30px; border-radius: 8px; font-size: 1em; cursor: pointer;">${i18n.t('backToMenu')}</button>
       </div>
     `;
     modal.className = dailyResult.solved ? 'result correct' : 'result incorrect';

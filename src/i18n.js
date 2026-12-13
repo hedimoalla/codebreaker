@@ -346,7 +346,7 @@
   class I18n {
     constructor() {
       this.currentLanguage = localStorage.getItem('language') || 'en';
-      this.currentTheme = localStorage.getItem('theme') || 'light';
+      this.currentTheme = localStorage.getItem('theme') || 'dark';
       this.applyTheme();
     }
 
