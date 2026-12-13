@@ -1030,8 +1030,8 @@ input[type='checkbox'] { accent-color: var(--accent); width: 18px; height: 18px;
 }
 
 /* Short portrait phones (iPhone SE class): reclaim a little height */
-@media (max-width: 600px) and (max-height: 620px) and (orientation: portrait) {
-    .decode-label { display: none; }
+@media (max-width: 600px) and (max-height: 660px) and (orientation: portrait) {
+    .decode-label, .difficulty-hint { display: none; }
     .convert-btn { height: 50px; }
     .container { padding-top: var(--space-3); }
 }
