@@ -59,12 +59,21 @@ async function main() {
     total += 1;
   }
 
+  // data/lists/exclude.<lang>.txt also applies to the private list: excluded words
+  // stay valid guesses but are never answers.
+  function excluded(lang) {
+    const file = path.join(LISTS_DIR, `exclude.${lang}.txt`);
+    if (!fs.existsSync(file)) return new Set();
+    return new Set(fs.readFileSync(file, 'utf-8').split(/\r?\n/).map((l) => l.trim().toUpperCase()).filter((l) => l && !l.startsWith('#')));
+  }
+
   function addJson(lang, file, common) {
+    const skip = excluded(lang);
     const source = JSON.parse(fs.readFileSync(file, 'utf-8'));
     Object.entries(source.words).forEach(([lengthKey, list]) => {
       list.forEach((raw) => {
         if (String(raw).length !== Number(lengthKey)) { rejected += 1; return; }
-        add(lang, raw, common);
+        add(lang, raw, common && !skip.has(String(raw).toUpperCase()));
       });
     });
   }

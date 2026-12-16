@@ -31,11 +31,15 @@ if (!SRC) { console.error('usage: node scripts/curate-wordlists.js --src <dir> [
 const MIN_LEN = 4;
 const MAX_LEN = 11;
 const DAILY_LEN = 5;
-const DAILY_TARGET = Number(argVal('--daily', 2600)); // upper bound; the pool needs 1,826 for 5 years of days
+const DAILY_TARGET = Number(argVal('--daily', 2600)); // upper bound on the daily pool
 const EN_MAX_RANK = Number(argVal('--en-max-rank', 30000)); // ignore the noisy tail of the subtitle frequency list
 
-// Max puzzle answers kept per word length (most common first). Casual play draws from these.
-const COMMON_CAP = { 4: 1800, 5: 3600, 6: 3600, 7: 3200, 8: 2600, 9: 1800, 10: 1200, 11: 800 };
+// Max puzzle answers kept per word length (most common first). Every level draws from
+// these, so they stop well before the rare words at the tail of the frequency lists.
+const COMMON_CAP = {
+  en: { 4: 800, 5: 1100, 6: 1200, 7: 1200, 8: 1000, 9: 900, 10: 600, 11: 400 },
+  fr: { 4: 500, 5: 900, 6: 1200, 7: 1300, 8: 1200, 9: 900, 10: 600, 11: 400 }
+};
 
 const read = (name) => fs.readFileSync(path.join(SRC, name), 'utf8');
 const lines = (text) => text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
@@ -51,7 +55,8 @@ const isWord = (w) => /^[A-Z]+$/.test(w) && w.length >= MIN_LEN && w.length <= M
 
 function loadExclusions(lang, badFile) {
   const set = new Set();
-  lines(read(badFile)).forEach((l) => l.split(/\s+/).forEach((tok) => { const w = fold(tok); if (/^[A-Z]+$/.test(w)) set.add(w); }));
+  // Single words only: splitting phrases apart would ban innocent words (PLAY, DREAM, FILLE).
+  lines(read(badFile)).forEach((l) => { const w = fold(l); if (/^[A-Z]+$/.test(w)) set.add(w); });
   const manual = path.join(OUT, `exclude.${lang}.txt`);
   if (fs.existsSync(manual)) {
     lines(fs.readFileSync(manual, 'utf8')).filter((l) => !l.startsWith('#')).forEach((l) => set.add(fold(l)));
@@ -65,11 +70,11 @@ function writeList(name, words) {
   console.log(`  ${name.padEnd(18)} ${String(words.length).padStart(7)} words`);
 }
 
-function takeTopPerLength(ranked) {
+function takeTopPerLength(ranked, lang) {
   const kept = [];
   const counts = {};
   ranked.forEach((w) => {
-    const cap = COMMON_CAP[w.length] || 0;
+    const cap = COMMON_CAP[lang][w.length] || 0;
     counts[w.length] = counts[w.length] || 0;
     if (counts[w.length] < cap) { counts[w.length] += 1; kept.push(w); }
   });
@@ -112,7 +117,7 @@ function curateEnglish() {
   }
 
   const answers = ranked.filter((w) => !bad.has(w) && !isInflection(w));
-  const { kept, counts } = takeTopPerLength(answers);
+  const { kept, counts } = takeTopPerLength(answers, 'en');
   const daily = kept.filter((w) => w.length === DAILY_LEN).slice(0, DAILY_TARGET);
 
   writeList('en.valid.txt', [...valid].sort());
@@ -157,7 +162,7 @@ function curateFrench() {
     .filter(([w, s]) => !bad.has(w) && ((s.films >= 0.1 && s.books >= 0.1) || s.films >= 2 || s.books >= 2))
     .sort((a, b) => (b[1].films + b[1].books) - (a[1].films + a[1].books))
     .map(([w]) => w);
-  const { kept, counts } = takeTopPerLength(ranked);
+  const { kept, counts } = takeTopPerLength(ranked, 'fr');
   const daily = kept.filter((w) => w.length === DAILY_LEN).slice(0, DAILY_TARGET);
 
   writeList('fr.valid.txt', [...valid].sort());
