@@ -7,18 +7,43 @@
  * "Word list" section for how to swap in a licensed NASPA/OWL2023 list.
  */
 (function (root) {
-  /** Difficulty tiers keyed by round number ranges. */
-  const DIFFICULTY_TIERS = [
-    { minRound: 1, maxRound: 3, lengths: [4], sumHints: 3, label: 'Easy' },
-    { minRound: 4, maxRound: 6, lengths: [5], sumHints: 2, label: 'Medium' },
-    { minRound: 7, maxRound: 9, lengths: [6], sumHints: 2, label: 'Hard' },
-    { minRound: 10, maxRound: 12, lengths: [7], sumHints: 1, label: 'Expert' },
-    { minRound: 13, maxRound: 15, lengths: [8], sumHints: 1, label: 'Master' },
-    { minRound: 16, maxRound: Infinity, lengths: [9, 10, 11], sumHints: 1, label: 'Grandmaster' }
-  ];
+  /**
+   * Practice mode. Each difficulty has its own word lengths and ramps up once
+   * or twice as rounds go by. A tier applies from `minRound` onwards.
+   */
+  const DIFFICULTY_TIERS = {
+    easy: [
+      { minRound: 1, lengths: [4], sumHints: 3 },
+      { minRound: 5, lengths: [5], sumHints: 2 }
+    ],
+    medium: [
+      { minRound: 1, lengths: [6], sumHints: 2 },
+      { minRound: 5, lengths: [7], sumHints: 1 }
+    ],
+    hard: [
+      { minRound: 1, lengths: [8], sumHints: 1 },
+      { minRound: 5, lengths: [9, 10, 11], sumHints: 1 }
+    ]
+  };
 
-  function tierForRound(round) {
-    return DIFFICULTY_TIERS.find((t) => round >= t.minRound && round <= t.maxRound) || DIFFICULTY_TIERS[DIFFICULTY_TIERS.length - 1];
+  function tierFor(difficulty, round) {
+    const tiers = DIFFICULTY_TIERS[difficulty] || DIFFICULTY_TIERS.medium;
+    return tiers.filter((t) => round >= t.minRound).pop() || tiers[0];
+  }
+
+  /**
+   * Repeatable stand-in for Math.random (FNV-1a hash of the seed, then
+   * mulberry32), so every device builds the same daily puzzle.
+   */
+  function seededRandom(seed) {
+    let h = 2166136261;
+    for (let i = 0; i < seed.length; i++) h = Math.imul(h ^ seed.charCodeAt(i), 16777619);
+    return function next() {
+      h = (h + 0x6D2B79F5) | 0;
+      let t = Math.imul(h ^ (h >>> 15), 1 | h);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
   }
 
   const CONFIG = {
@@ -27,13 +52,15 @@
     shardsBonusNoMistakes: 5,
     shardsBonusAmbiguousSolve: 5,
     hintCostShards: 15,
-    quickThinkerMs: 10000
+    quickThinkerMs: 10000,
+    dailySumHints: 2 // fixed, so the daily doesn't depend on the chosen difficulty
   };
 
   const CONSTANTS = {
     DIFFICULTY_TIERS,
     CONFIG,
-    tierForRound
+    tierFor,
+    seededRandom
   };
 
   if (typeof module !== 'undefined' && module.exports) {

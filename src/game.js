@@ -25,10 +25,10 @@
     return numbers.map((n) => String.fromCharCode(64 + n)).join('');
   }
 
-  function scrambleNumbers(numbers) {
+  function scrambleNumbers(numbers, random = Math.random) {
     const scrambled = [...numbers];
     for (let i = scrambled.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
+      const j = Math.floor(random() * (i + 1));
       [scrambled[i], scrambled[j]] = [scrambled[j], scrambled[i]];
     }
     return scrambled.map((n) => n.toString()).join('');
@@ -388,12 +388,11 @@
   // ===========================================================================
   // Letter boxes
   // ===========================================================================
-  function createLetterBoxes(wordLength) {
+  function createLetterBoxes(wordLength, sumHints) {
     const container = state.dom.letterContainer;
     container.innerHTML = '';
 
-    const tier = getTierForRound(state.run.round);
-    const checkpoints = pickSumCheckpoints(wordLength, tier.sumHints);
+    const checkpoints = pickSumCheckpoints(wordLength, sumHints);
     const numbers = wordToNumbers(state.run.currentWord);
     let cumulative = 0;
     state.run.checkpointSums = {};
@@ -646,7 +645,8 @@
 
   function startNewRound() {
     showSubmitButton();
-    const tier = getTierForRound(state.run.round);
+    resetRoundUi();
+    const tier = CONSTANTS.tierFor(state.difficulty, state.run.round);
     state.run.currentWord = WORDSDB.randomWordForTier(tier);
     const numbers = wordToNumbers(state.run.currentWord);
     state.run.currentNumbers = numbers.join('-');
@@ -663,11 +663,11 @@
     const wordLengthKey = i18n.t('wordLength');
     state.dom.wordLengthHint.textContent = wordLengthKey.replace('?', state.run.currentWord.length);
     const roundKey = i18n.t('round');
-    state.dom.difficultyHint.textContent = `${i18n.t('difficulty').replace('—', tier.label)} (${roundKey} ${state.run.round})`;
+    state.dom.difficultyHint.textContent = `${i18n.t('difficulty').replace('—', i18n.t(state.difficulty))} (${roundKey} ${state.run.round})`;
     state.dom.currentRound.textContent = String(state.run.round);
     state.dom.streakValue.textContent = String(state.run.streak);
 
-    createLetterBoxes(state.run.currentWord.length);
+    createLetterBoxes(state.run.currentWord.length, tier.sumHints);
 
     state.dom.resultText.textContent = i18n.t('makeGuess');
     state.dom.result.className = 'result empty';
@@ -823,10 +823,14 @@
     }
   }
 
-  function getYesterdayDate() {
-    const d = new Date();
+  function dayBefore(date) {
+    const d = new Date(`${date}T00:00:00Z`);
     d.setUTCDate(d.getUTCDate() - 1);
     return d.toISOString().split('T')[0];
+  }
+
+  function getYesterdayDate() {
+    return dayBefore(getCurrentDate());
   }
 
   function todaysDailyResult(lang) {
@@ -835,10 +839,9 @@
   }
 
   function recordDailyResult(solved, solveMs) {
-    const today = getCurrentDate();
-    const lang = window.I18n.getLanguage();
+    const { dailyDate: date, dailyLang: lang } = state.run;
     const result = {
-      date: today,
+      date,
       word: state.run.dailyWord,
       solved,
       attempts: state.run.attemptsThisRound,
@@ -849,12 +852,12 @@
     // The streak counts days, so a second language on the same day leaves it unchanged.
     if (!solved) {
       state.profile.dailyStreak = 0;
-    } else if (state.profile.lastDailyPlayDate !== today) {
-      state.profile.dailyStreak = state.profile.lastDailyPlayDate === getYesterdayDate()
+    } else if (state.profile.lastDailyPlayDate !== date) {
+      state.profile.dailyStreak = state.profile.lastDailyPlayDate === dayBefore(date)
         ? (state.profile.dailyStreak || 0) + 1
         : 1;
     }
-    state.profile.lastDailyPlayDate = today;
+    state.profile.lastDailyPlayDate = date;
     state.profile.dailyBestRound = Math.max(state.profile.dailyBestRound || 0, 1);
 
     persistProfile();
@@ -1430,9 +1433,10 @@
 
     try {
       const language = window.I18n.getLanguage();
+      const date = getCurrentDate();
       console.log('Fetching daily challenge for language:', language);
 
-      const word = await SupabaseClient.getDailyChallenge(language);
+      const word = await SupabaseClient.getDailyChallenge(language, date);
       console.log('Daily word received:', word);
 
       if (!word) {
@@ -1444,6 +1448,8 @@
       state.run.streak = 0;
       state.run.isActive = true;
       state.run.dailyWord = word;
+      state.run.dailyDate = date;
+      state.run.dailyLang = language;
 
       updateStatsDisplay();
       startDailyRound();
@@ -1457,11 +1463,13 @@
 
   function startDailyRound() {
     showSubmitButton();
+    resetRoundUi();
     // Override normal word selection with fixed daily word
     state.run.currentWord = state.run.dailyWord;
     const numbers = wordToNumbers(state.run.currentWord);
     state.run.currentNumbers = numbers.join('-');
-    state.run.scrambledSequence = scrambleNumbers(numbers);
+    const seed = `${state.run.dailyDate}:${state.run.dailyLang}:${state.run.dailyWord}`;
+    state.run.scrambledSequence = scrambleNumbers(numbers, CONSTANTS.seededRandom(seed));
     state.run.attemptsThisRound = 0;
     state.run.roundStartTime = Date.now();
 
@@ -1476,7 +1484,7 @@
     state.dom.currentRound.textContent = '🎯';
     state.dom.streakValue.textContent = '—';
 
-    createLetterBoxes(state.run.currentWord.length);
+    createLetterBoxes(state.run.currentWord.length, CONFIG.dailySumHints);
 
     state.dom.resultText.textContent = i18n.t('makeGuess');
     state.dom.result.className = 'result empty';
@@ -1488,18 +1496,10 @@
     state.dom.loadingOverlay.hidden = true;
   }
 
-  function getTierForRound(round) {
-    const baseTiers = CONSTANTS.DIFFICULTY_TIERS;
-
-    if (state.difficulty === 'easy') {
-      const easyTiers = baseTiers.slice(0, 10);
-      return easyTiers[Math.min(round - 1, easyTiers.length - 1)];
-    } else if (state.difficulty === 'hard') {
-      const hardTiers = baseTiers.slice(2);
-      return hardTiers[Math.min(round - 1, hardTiers.length - 1)];
-    } else {
-      return baseTiers[Math.min(round - 1, baseTiers.length - 1)];
-    }
+  /** Undo what a finished daily leaves behind: its result screen and the locked hint button. */
+  function resetRoundUi() {
+    state.dom.result.replaceChildren(state.dom.resultText);
+    state.dom.hintBtn.disabled = false;
   }
 
   function updateMenuTranslations() {

@@ -115,11 +115,10 @@
     }
   }
 
-  async function getDailyChallenge(language = 'en') {
+  async function getDailyChallenge(language = 'en', date = new Date().toISOString().split('T')[0]) {
     try {
-      const today = new Date().toISOString().split('T')[0]; // YYYY-MM-DD
       const data = await authFetch(
-        `/rest/v1/daily_challenges?date=eq.${today}&lang=eq.${language}&select=word`,
+        `/rest/v1/daily_challenges?date=eq.${date}&lang=eq.${language}&select=word`,
         { method: 'GET' }
       );
       return (data && data.length > 0) ? data[0].word : null;
