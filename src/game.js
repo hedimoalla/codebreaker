@@ -261,7 +261,8 @@
       dailyStreak: 0,
       dailyBestRound: 0,
       lastDailyPlayDate: null,
-      dailyResults: {}
+      dailyResults: {},
+      dailyProgress: {} // wrong guesses in an unfinished daily, so reopening it can't reset them
     };
   }
 
@@ -327,6 +328,8 @@
       round: 1,
       streak: 0,
       attemptsThisRound: 0,
+      wrongGuesses: [],
+      checking: false,
       currentWord: '',
       currentNumbers: '',
       scrambledSequence: '',
@@ -479,7 +482,7 @@
   }
 
   function clearTileState() {
-    tileBoxes().forEach((box) => box.classList.remove('checking', 'rejected'));
+    tileBoxes().forEach((box) => box.classList.remove('checking', 'rejected', 'wrong'));
   }
 
   function burstConfetti() {
@@ -652,6 +655,7 @@
     state.run.currentNumbers = numbers.join('-');
     state.run.scrambledSequence = scrambleNumbers(numbers);
     state.run.attemptsThisRound = 0;
+    state.run.wrongGuesses = [];
     state.run.roundStartTime = Date.now();
 
     const ambiguousMatches = checkForAmbiguity(state.run.scrambledSequence);
@@ -669,7 +673,7 @@
 
     createLetterBoxes(state.run.currentWord.length, tier.sumHints);
 
-    state.dom.resultText.textContent = i18n.t('makeGuess');
+    state.dom.resultText.textContent = promptText();
     state.dom.result.className = 'result empty';
     state.dom.validityIndicator.style.display = 'none';
 
@@ -721,7 +725,7 @@
 
   function submitGuess() {
     if (!state.dom.nextWordBtn.hidden) return goToNextWord();
-    if (!state.run.isActive) return;
+    if (!state.run.isActive || state.run.checking) return; // a double Enter must not cost two attempts
     const guess = getGuessFromBoxes();
 
     if (!guess || guess.length !== state.run.currentWord.length) {
@@ -742,10 +746,21 @@
     validityText.innerHTML = 'Checking your guess<span class="loading-dots">...</span>';
     setTileState('checking', { stagger: 70 });
 
+    state.run.checking = true;
     setTimeout(() => resolveGuess(guess), 500);
   }
 
+  function attemptsLeftText() {
+    const left = CONFIG.maxAttempts - state.run.wrongGuesses.length;
+    return window.I18n.t(left === 1 ? 'oneAttemptLeft' : 'attemptsLeft').replace('{n}', String(left));
+  }
+
+  function promptText() {
+    return `${window.I18n.t('makeGuess')} ${attemptsLeftText()}`;
+  }
+
   function resolveGuess(guess) {
+    state.run.checking = false;
     const indicator = state.dom.validityIndicator;
     const validityText = state.dom.validityText;
     const result = state.dom.result;
@@ -760,8 +775,12 @@
 
     if (isCorrect) {
       handleCorrectGuess(result, indicator, validityText);
+    } else if (state.run.wrongGuesses.includes(guess)) {
+      clearTileState();
+      indicator.style.display = 'none';
+      showError(`${window.I18n.t('alreadyTried')} ${attemptsLeftText()}`);
     } else if (isValidWordGuess) {
-      handleValidButWrongGuess(result, indicator, validityText);
+      handleValidButWrongGuess(guess, result, indicator, validityText);
     } else {
       handleInvalidGuess(result, indicator, validityText);
     }
@@ -844,7 +863,7 @@
       date,
       word: state.run.dailyWord,
       solved,
-      attempts: state.run.attemptsThisRound,
+      attempts: state.run.wrongGuesses.length + (solved ? 1 : 0),
       solveMs: solved ? solveMs : null
     };
     state.profile.dailyResults = { ...state.profile.dailyResults, [lang]: result };
@@ -910,14 +929,30 @@
     return new Date().toISOString().split('T')[0];
   }
 
-  function handleValidButWrongGuess(result, indicator, validityText) {
+  function handleValidButWrongGuess(guess, result, indicator, validityText) {
     AudioFX.incorrect();
     Haptics.fire('error');
-    setTileState('wrong', { stagger: 40, lock: true });
+    state.run.wrongGuesses.push(guess);
+    const outOfAttempts = state.run.wrongGuesses.length >= CONFIG.maxAttempts;
+    setTileState('wrong', { stagger: 40, lock: outOfAttempts });
     result.classList.add('incorrect');
     indicator.className = 'validity-indicator invalid';
     const i18n = window.I18n;
-    validityText.innerHTML = `❌ ${i18n.t('incorrectGuess')} ${i18n.t('wordWas')} ${state.run.currentWord}`;
+
+    if (state.mode === 'daily') {
+      const { dailyDate: date, dailyLang: lang, wrongGuesses } = state.run;
+      state.profile.dailyProgress = { ...state.profile.dailyProgress, [lang]: { date, wrong: [...wrongGuesses] } };
+    }
+
+    if (!outOfAttempts) {
+      validityText.textContent = `❌ ${i18n.t('incorrectGuess')} ${attemptsLeftText()}`;
+      setTimeout(clearTileState, 900);
+      persistProfile();
+      ANALYTICS.track('guess_incorrect', { round: state.run.round, guessedValidWord: true });
+      return;
+    }
+
+    validityText.textContent = `❌ ${i18n.t('outOfAttempts')} ${i18n.t('wordWas')} ${state.run.currentWord}`;
     state.run.streak = 0;
     state.dom.streakValue.textContent = '0';
 
@@ -965,7 +1000,7 @@
   function clearInput() {
     clearLetterBoxes();
     clearScribble();
-    state.dom.resultText.textContent = 'Make your guess to see the result!';
+    state.dom.resultText.textContent = promptText();
     state.dom.result.className = 'result empty';
     state.dom.validityIndicator.style.display = 'none';
   }
@@ -1471,6 +1506,8 @@
     const seed = `${state.run.dailyDate}:${state.run.dailyLang}:${state.run.dailyWord}`;
     state.run.scrambledSequence = scrambleNumbers(numbers, CONSTANTS.seededRandom(seed));
     state.run.attemptsThisRound = 0;
+    const progress = state.profile.dailyProgress?.[state.run.dailyLang];
+    state.run.wrongGuesses = progress?.date === state.run.dailyDate ? [...progress.wrong] : [];
     state.run.roundStartTime = Date.now();
 
     const ambiguousMatches = checkForAmbiguity(state.run.scrambledSequence);
@@ -1486,7 +1523,7 @@
 
     createLetterBoxes(state.run.currentWord.length, CONFIG.dailySumHints);
 
-    state.dom.resultText.textContent = i18n.t('makeGuess');
+    state.dom.resultText.textContent = promptText();
     state.dom.result.className = 'result empty';
     state.dom.validityIndicator.style.display = 'none';
     state.dom.hintBtn.disabled = true;

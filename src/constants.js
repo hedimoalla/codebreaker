@@ -52,6 +52,7 @@
     shardsBonusNoMistakes: 5,
     shardsBonusAmbiguousSolve: 5,
     hintCostShards: 15,
+    maxAttempts: 3, // real-word guesses per puzzle; non-words are free
     quickThinkerMs: 10000,
     dailySumHints: 2 // fixed, so the daily doesn't depend on the chosen difficulty
   };

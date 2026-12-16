@@ -133,6 +133,10 @@
       solveTime: 's',
       shardsEarned: 'Shards earned',
       wordWas: 'The word was:',
+      attemptsLeft: '{n} attempts left.',
+      oneAttemptLeft: '1 attempt left.',
+      outOfAttempts: 'Out of attempts.',
+      alreadyTried: 'You already tried that word.',
       purchasedSandbox: 'Purchased: ',
 
       // Achievements
@@ -157,7 +161,7 @@
       tut3Title: 'Split the digits back apart',
       tut3Text: 'Tap between two digits to join or cut them. Find a split where every piece is a letter from 1 to 26.',
       tut4Title: 'Use the running totals',
-      tut4Text: 'Small badges show the total of the letters so far. Tap a tile to reveal its total. Stuck? Spend ◆ Shards on a hint.',
+      tut4Text: 'Small badges show the total of the letters so far. Tap a tile to reveal its total. Stuck? Spend ◆ Shards on a hint. You get 3 attempts per puzzle; guesses that aren\'t words don\'t count.',
       tutShuffle: 'Shuffle',
       tutBack: 'Back',
       tutNext: 'Next',
@@ -329,6 +333,10 @@
       solveTime: 's',
       shardsEarned: 'Fragments gagnés',
       wordWas: 'Le mot était:',
+      attemptsLeft: '{n} essais restants.',
+      oneAttemptLeft: '1 essai restant.',
+      outOfAttempts: 'Plus d’essais.',
+      alreadyTried: 'Vous avez déjà essayé ce mot.',
       purchasedSandbox: 'Acheté: ',
 
       // Achievements
@@ -353,7 +361,7 @@
       tut3Title: 'Séparez à nouveau les chiffres',
       tut3Text: 'Touchez entre deux chiffres pour les joindre ou les couper. Trouvez un découpage où chaque morceau est une lettre de 1 à 26.',
       tut4Title: 'Utilisez les totaux cumulés',
-      tut4Text: "De petits badges indiquent le total des lettres jusque-là. Touchez une case pour voir son total. Bloqué ? Dépensez des ◆ éclats pour un indice.",
+      tut4Text: "De petits badges indiquent le total des lettres jusque-là. Touchez une case pour voir son total. Bloqué ? Dépensez des ◆ éclats pour un indice. Vous avez 3 essais par énigme ; les mots inexistants ne comptent pas.",
       tutShuffle: 'Mélanger',
       tutBack: 'Retour',
       tutNext: 'Suivant',
