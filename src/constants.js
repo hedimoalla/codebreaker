@@ -46,6 +46,29 @@
     };
   }
 
+  /** The UTC date string before `date` (YYYY-MM-DD). */
+  function dayBefore(date) {
+    const d = new Date(`${date}T00:00:00Z`);
+    d.setUTCDate(d.getUTCDate() - 1);
+    return d.toISOString().split('T')[0];
+  }
+
+  /*
+   * The daily streak counts days on which at least one daily (either language)
+   * was solved. Only solves are stored (`lastSolved` is the last such day), so
+   * the order in which the two languages are played doesn't matter.
+   */
+  function streakAfterSolve(streak, lastSolved, date) {
+    if (streak && lastSolved >= date) return { streak, lastSolved }; // that day already counts
+    return { streak: lastSolved === dayBefore(date) ? (streak || 0) + 1 : 1, lastSolved: date };
+  }
+
+  /** A miss hides the streak until the other language is solved the same day. */
+  function shownStreak(streak, lastSolved, today, missedToday) {
+    const alive = lastSolved === today || (lastSolved === dayBefore(today) && !missedToday);
+    return alive ? streak || 0 : 0;
+  }
+
   const CONFIG = {
     startingShards: 50,
     shardsPerCorrect: 10,
@@ -61,7 +84,10 @@
     DIFFICULTY_TIERS,
     CONFIG,
     tierFor,
-    seededRandom
+    seededRandom,
+    dayBefore,
+    streakAfterSolve,
+    shownStreak
   };
 
   if (typeof module !== 'undefined' && module.exports) {

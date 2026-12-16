@@ -871,16 +871,6 @@
     }
   }
 
-  function dayBefore(date) {
-    const d = new Date(`${date}T00:00:00Z`);
-    d.setUTCDate(d.getUTCDate() - 1);
-    return d.toISOString().split('T')[0];
-  }
-
-  function getYesterdayDate() {
-    return dayBefore(getCurrentDate());
-  }
-
   function todaysDailyResult(lang) {
     const result = state.profile.dailyResults?.[lang];
     return result && result.date === getCurrentDate() ? result : null;
@@ -906,15 +896,12 @@
     };
     state.profile.dailyResults = { ...state.profile.dailyResults, [lang]: result };
 
-    // The streak counts days, so a second language on the same day leaves it unchanged.
-    if (!solved) {
-      state.profile.dailyStreak = 0;
-    } else if (state.profile.lastDailyPlayDate !== date) {
-      state.profile.dailyStreak = state.profile.lastDailyPlayDate === dayBefore(date)
-        ? (state.profile.dailyStreak || 0) + 1
-        : 1;
+    // `lastDailyPlayDate` is the last day with a solve; a miss leaves the stored streak alone.
+    if (solved) {
+      const next = CONSTANTS.streakAfterSolve(state.profile.dailyStreak, state.profile.lastDailyPlayDate, date);
+      state.profile.dailyStreak = next.streak;
+      state.profile.lastDailyPlayDate = next.lastSolved;
     }
-    state.profile.lastDailyPlayDate = date;
     state.profile.dailyBestRound = Math.max(state.profile.dailyBestRound || 0, 1);
 
     persistProfile();
@@ -935,7 +922,7 @@
       ${shardsLine}
       <div class="daily-facts">
         ${timeLine}
-        <div>${i18n.t('dailyStreak')}: <strong>${state.profile.dailyStreak}</strong></div>
+        <div>${i18n.t('dailyStreak')}: <strong>${visibleDailyStreak()}</strong></div>
         <div>${i18n.t('attempts')}: <strong>${dailyResult.attempts}</strong></div>
         <div>${i18n.t('dailyComeBack')}</div>
       </div>
@@ -1396,10 +1383,9 @@
     stopHomeTimer();
   }
 
-  /** The streak only counts if the last daily was today or yesterday. */
   function visibleDailyStreak() {
-    const last = state.profile.lastDailyPlayDate;
-    return last === getCurrentDate() || last === getYesterdayDate() ? (state.profile.dailyStreak || 0) : 0;
+    const missedToday = ['en', 'fr'].some((lang) => todaysDailyResult(lang)?.solved === false);
+    return CONSTANTS.shownStreak(state.profile.dailyStreak, state.profile.lastDailyPlayDate, getCurrentDate(), missedToday);
   }
 
   function renderDailyMenuState() {
@@ -1433,7 +1419,7 @@
         [played.solved ? '✅' : '❌', 'res-icon'],
         [played.word, 'res-word']
       ];
-      if (played.solved && played.solveMs != null) parts.push([`${(played.solveMs / 1000).toFixed(1)}s`, 'res-time']);
+      if (played.solved && played.solveMs != null) parts.push([formatDuration(played.solveMs), 'res-time']);
       parts.forEach(([text, cls]) => {
         const span = document.createElement('span');
         span.className = cls;
