@@ -712,6 +712,7 @@
     state.run.attemptsThisRound += 1;
     state.profile.totalAttempts += 1;
     state.dom.totalAttempts.textContent = String(state.profile.totalAttempts);
+    persistProfile();
 
     const indicator = state.dom.validityIndicator;
     const validityText = state.dom.validityText;
@@ -771,6 +772,21 @@
     state.dom.resultText.textContent = wordToNumbers(guess).join('-');
     result.className = 'result';
 
+    // Already played out in another tab: show that result rather than score it twice.
+    const done = state.profile.dailyResults?.[run.dailyLang];
+    if (done?.date === run.dailyDate) {
+      run.checking = false;
+      run.isActive = false;
+      state.profile.totalAttempts -= 1;
+      state.dom.totalAttempts.textContent = String(state.profile.totalAttempts);
+      persistProfile();
+      clearTileState();
+      indicator.style.display = 'none';
+      showMenu();
+      showDailyResult(done, 0);
+      return;
+    }
+
     if (run.wrongGuesses.includes(guess)) {
       run.checking = false;
       clearTileState();
@@ -795,6 +811,7 @@
       run.attemptsThisRound -= 1;
       state.profile.totalAttempts -= 1;
       state.dom.totalAttempts.textContent = String(state.profile.totalAttempts);
+      persistProfile();
       clearTileState();
       indicator.style.display = 'none';
       showError(window.I18n.t('dailyOffline'));
@@ -1012,7 +1029,8 @@
   // ===========================================================================
   function updateStatsDisplay() {
     state.dom.correctGuesses.textContent = String(state.profile.correctGuesses);
-    state.dom.streakValue.textContent = String(state.run.streak);
+    state.dom.totalAttempts.textContent = String(state.profile.totalAttempts);
+    state.dom.streakValue.textContent = state.mode === 'daily' ? '—' : String(state.run.streak);
     state.dom.bestRoundValue.textContent = String(state.profile.bestRound);
     state.dom.lifetimeCorrectValue.textContent = String(state.profile.correctGuesses);
     const unlockedCount = Object.keys(state.profile.achievements).length;
@@ -1330,10 +1348,33 @@
     showToast('Progress reset.');
   }
 
-  let saveTimer = null;
+  let cloudTimer = null;
   function persistProfile() {
-    clearTimeout(saveTimer);
-    saveTimer = setTimeout(() => Persistence.save(state.profile), 300);
+    // Saved at once, so another tab never builds on an older copy. Only the upload waits.
+    Persistence.saveLocal(state.profile);
+    clearTimeout(cloudTimer);
+    cloudTimer = setTimeout(uploadProfile, 300);
+  }
+
+  function uploadProfile() {
+    clearTimeout(cloudTimer);
+    cloudTimer = null;
+    if (state.profile.settings.cloudSaveEnabled) syncToCloud();
+  }
+
+  function withDefaults(saved) {
+    const defaults = defaultProfile();
+    return Object.assign(defaults, saved, { settings: Object.assign(defaults.settings, saved.settings || {}) });
+  }
+
+  /** Another tab saved: carry on from its copy instead of overwriting it with ours later. */
+  function adoptProfile(saved) {
+    if (!saved) return;
+    state.profile = withDefaults(saved);
+    applySettingsToUi();
+    updateShardsDisplay();
+    updateStatsDisplay();
+    renderDailyMenuState();
   }
 
   // ===========================================================================
@@ -1681,6 +1722,7 @@
           console.error('Cloud sign-in failed:', err);
           state.dom.cloudSaveToggle.checked = false;
           state.profile.settings.cloudSaveEnabled = false;
+          persistProfile();
           showToast('Cloud save failed. Try again later.');
         }
       } else {
@@ -1719,7 +1761,9 @@
       if (e.key === 'Enter' && !e.target.matches('button, .letter-box, .scribble-pad')) submitGuess();
     });
 
-    window.addEventListener('beforeunload', () => { Persistence.save(state.profile); });
+    // Everything is already saved locally. Writing it again on the way out would
+    // let a tab that has fallen behind undo newer progress.
+    window.addEventListener('beforeunload', () => { if (cloudTimer) uploadProfile(); });
 
     if (window.electronAPI) {
       window.electronAPI.onNewGame(() => newGame());
@@ -1737,7 +1781,14 @@
     wireEvents();
 
     const savedProfile = await Persistence.load();
-    if (savedProfile) state.profile = Object.assign(defaultProfile(), savedProfile, { settings: Object.assign(defaultProfile().settings, savedProfile.settings || {}) });
+    if (savedProfile) state.profile = withDefaults(savedProfile);
+    window.addEventListener('storage', (e) => {
+      if (e.key === STORAGE_KEY && e.newValue) adoptProfile(JSON.parse(e.newValue));
+    });
+    // A page brought back by the Back button missed whatever was saved meanwhile.
+    window.addEventListener('pageshow', async (e) => {
+      if (e.persisted) adoptProfile(await Persistence.load());
+    });
     applySettingsToUi();
     updateShardsDisplay();
     updateStatsDisplay();
