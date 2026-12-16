@@ -310,7 +310,7 @@
       'result', 'resultText', 'validityIndicator', 'validityText',
       'dailyResultModal', 'dailyResultTitle', 'dailyResultBody', 'dailyBackBtn',
       'shardsValue', 'audioToggleBtn', 'achievementsBtn', 'storeBtn', 'settingsBtn', 'rulesBtn', 'rulesModal',
-      'languageToggleBtn', 'themeToggleBtn', 'alphabetToggleBtn', 'alphabetReference',
+      'homeBtn', 'languageToggleBtn', 'themeToggleBtn', 'alphabetToggleBtn', 'alphabetReference',
       'bestRoundValue', 'lifetimeCorrectValue', 'achievementsCountValue', 'alphabetGrid',
       'storeModal', 'storeItems', 'achievementsModal', 'achievementsList',
       'settingsModal', 'audioToggleCheckbox', 'hapticsToggle', 'hapticsRow', 'skipToPuzzle', 'inkThemeSelect', 'adsStatusLabel', 'cloudSaveToggle',
@@ -1043,6 +1043,7 @@
     if (subtitle) subtitle.textContent = i18n.t('subtitle');
 
     // Update button titles for tooltips (keep emoji, update titles only)
+    state.dom.homeBtn.title = i18n.t('home');
     state.dom.rulesBtn.title = i18n.t('howToPlay');
     state.dom.audioToggleBtn.title = i18n.t('audioToggleBtn');
     state.dom.alphabetToggleBtn.title = i18n.t('alphabetToggleBtn');
@@ -1616,6 +1617,7 @@
     state.dom.menuSettingsBtn.addEventListener('click', () => openModal('settingsModal'));
     state.dom.menuRulesBtn.addEventListener('click', () => openModal('rulesModal'));
 
+    state.dom.homeBtn.addEventListener('click', newGame);
     state.dom.rulesBtn.addEventListener('click', () => openModal('rulesModal'));
     state.dom.achievementsBtn.addEventListener('click', () => openModal('achievementsModal'));
     state.dom.storeBtn.addEventListener('click', () => openModal('storeModal'));
