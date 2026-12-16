@@ -262,7 +262,7 @@
       dailyBestRound: 0,
       lastDailyPlayDate: null,
       dailyResults: {},
-      dailyProgress: {} // wrong guesses in an unfinished daily, so reopening it can't reset them
+      dailyProgress: {} // start time and wrong guesses of an unfinished daily, so reopening it can't reset them
     };
   }
 
@@ -815,7 +815,7 @@
     if (state.run.roundIsAmbiguous) state.profile.solvedAmbiguousCount += 1;
 
     const i18n = window.I18n;
-    validityText.innerHTML = `🎉 ${i18n.t('correctGuess')} +${shardsEarned}◆ &nbsp; (${(solveMs / 1000).toFixed(1)}${i18n.t('solveTime')})`;
+    validityText.innerHTML = `🎉 ${i18n.t('correctGuess')} +${shardsEarned}◆ &nbsp; (${formatDuration(solveMs)})`;
 
     const unlocked = checkAchievements(state.profile);
 
@@ -857,6 +857,21 @@
     return result && result.date === getCurrentDate() ? result : null;
   }
 
+  function saveDailyProgress() {
+    const { dailyDate: date, dailyLang: lang, wrongGuesses, roundStartTime: startedAt } = state.run;
+    state.profile.dailyProgress = { ...state.profile.dailyProgress, [lang]: { date, startedAt, wrong: [...wrongGuesses] } };
+    persistProfile();
+  }
+
+  function formatDuration(ms) {
+    if (ms < 60000) return `${(ms / 1000).toFixed(1)}${window.I18n.t('solveTime')}`;
+    const total = Math.floor(ms / 1000);
+    const pad = (n) => String(n).padStart(2, '0');
+    const hours = Math.floor(total / 3600);
+    const minutes = Math.floor((total % 3600) / 60);
+    return hours ? `${hours} h ${pad(minutes)} min` : `${minutes} min ${pad(total % 60)} s`;
+  }
+
   function recordDailyResult(solved, solveMs) {
     const { dailyDate: date, dailyLang: lang } = state.run;
     const result = {
@@ -888,7 +903,7 @@
     const i18n = window.I18n;
     const heading = dailyResult.solved ? i18n.t('dailyComplete') : i18n.t('dailyMissed');
     const timeLine = dailyResult.solved
-      ? `<div style="color: var(--text-dim); font-size: 0.9em; margin-bottom: 8px;">${i18n.t('dailyTime')}: ${(dailyResult.solveMs / 1000).toFixed(1)}s</div>`
+      ? `<div style="color: var(--text-dim); font-size: 0.9em; margin-bottom: 8px;">${i18n.t('dailyTime')}: ${formatDuration(dailyResult.solveMs)}</div>`
       : '';
     const shardsLine = shardsEarned
       ? `<div style="color: var(--accent-text); font-size: 1.1em; font-weight: bold;">+${shardsEarned}◆</div>`
@@ -939,10 +954,7 @@
     indicator.className = 'validity-indicator invalid';
     const i18n = window.I18n;
 
-    if (state.mode === 'daily') {
-      const { dailyDate: date, dailyLang: lang, wrongGuesses } = state.run;
-      state.profile.dailyProgress = { ...state.profile.dailyProgress, [lang]: { date, wrong: [...wrongGuesses] } };
-    }
+    if (state.mode === 'daily') saveDailyProgress();
 
     if (!outOfAttempts) {
       validityText.textContent = `❌ ${i18n.t('incorrectGuess')} ${attemptsLeftText()}`;
@@ -1507,8 +1519,11 @@
     state.run.scrambledSequence = scrambleNumbers(numbers, CONSTANTS.seededRandom(seed));
     state.run.attemptsThisRound = 0;
     const progress = state.profile.dailyProgress?.[state.run.dailyLang];
-    state.run.wrongGuesses = progress?.date === state.run.dailyDate ? [...progress.wrong] : [];
-    state.run.roundStartTime = Date.now();
+    const saved = progress?.date === state.run.dailyDate ? progress : null;
+    state.run.wrongGuesses = saved ? [...saved.wrong] : [];
+    // The clock runs from the first time today's puzzle was opened, including time away from it.
+    state.run.roundStartTime = saved?.startedAt || Date.now();
+    saveDailyProgress();
 
     const ambiguousMatches = checkForAmbiguity(state.run.scrambledSequence);
     state.run.roundIsAmbiguous = ambiguousMatches.length > 1;
