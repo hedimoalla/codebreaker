@@ -36,7 +36,7 @@
 <body>
     <div class="policy-container">
         <h1>Privacy Policy</h1>
-        <div class="updated">Last updated: July 27, 2026</div>
+        <div class="updated">Last updated: December 16, 2026</div>
 
         <div class="disclaimer">
             This policy describes what the CodeBreaker app itself does today. It is a plain-language
@@ -45,19 +45,32 @@
         </div>
 
         <h2>Summary</h2>
-        <p>CodeBreaker is a single-player word puzzle game. It does not require an account, does not
-        collect personal information, and does not transmit your gameplay data to any server by default.</p>
+        <p>CodeBreaker is a single-player word puzzle game. It does not ask for your name, email or a
+        password, and practice games stay on your device. The daily challenge and the optional cloud
+        save use our online server, as described below.</p>
+
+        <h2>Daily challenge and cloud save</h2>
+        <ul>
+            <li><strong>Daily challenge:</strong> to check answers without sending the word to your
+            device, the game creates an anonymous player ID and stores, against that ID, when you opened
+            each daily puzzle, your wrong guesses and whether you solved it.</li>
+            <li><strong>Cloud save (off unless you turn it on):</strong> a copy of your progress and
+            settings is stored under the same anonymous ID.</li>
+        </ul>
+        <p>Our database is hosted by Supabase, which, like any web server, also processes your IP
+        address when the game connects. To have your online data deleted, contact us at the address
+        below.</p>
 
         <h2>What's stored, and where</h2>
         <p>Your progress (round reached, correct guesses, shard balance, unlocked achievements, and
-        settings like audio/theme) is saved <strong>locally on your device only</strong>:</p>
+        settings like audio/theme) is saved <strong>locally on your device</strong>:</p>
         <ul>
             <li><strong>Desktop (Windows/macOS/Linux):</strong> a JSON file in your OS user-data
             folder (e.g. <code>%APPDATA%/CodeBreaker</code> on Windows).</li>
             <li><strong>Web / mobile:</strong> your browser or app's local storage on-device.</li>
         </ul>
-        <p>This data never leaves your device unless you explicitly export it yourself. You can erase
-        it at any time via Settings → "Reset All Progress", or by uninstalling the app.</p>
+        <p>This data leaves your device only if you turn on cloud save or export it yourself. You can
+        erase it at any time via Settings → "Reset All Progress", or by uninstalling the app.</p>
 
         <h2>Analytics</h2>
         <p>The app includes an analytics module (for understanding play patterns and balancing
@@ -77,8 +90,7 @@
         disclose what they collect.</p>
 
         <h2>Children's privacy</h2>
-        <p>Because no personal information is collected, CodeBreaker does not knowingly collect data
-        from children of any age.</p>
+        <p>CodeBreaker does not ask anyone, of any age, for personal details.</p>
 
         <h2>Changes to this policy</h2>
         <p>If what the app collects changes, this page will be updated and the "Last updated" date

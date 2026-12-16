@@ -1,14 +1,16 @@
 /**
  * guard.js — best-effort deterrent against casual peeking with browser devtools.
+ * Blocks the right-click menu and the inspect / view-source shortcuts, and:
  *
  * When docked developer tools are detected, the page content is detached from
  * the DOM (so the Elements panel has nothing to show) and a notice is displayed.
  * Closing devtools restores the exact same nodes, so game state and event
  * listeners are untouched.
  *
- * This is NOT real anti-cheat: pop-out (undocked) devtools can't be detected
- * from page size, and any determined player can disable it. Leaderboard
- * integrity has to come from server-side validation (see README, Phase 4).
+ * This is NOT real anti-cheat: the browser menu still opens devtools, pop-out
+ * (undocked) devtools can't be detected from page size, and any determined
+ * player can disable all of it. The daily word is protected by never being sent
+ * to the browser (supabase/migrations/20261216000003_server_daily.sql).
  *
  * Disabled on localhost / file:// (development) and on touch devices. Force it
  * on for testing with `?guard=1` or localStorage['cb-guard'] = 'on'.
@@ -19,6 +21,14 @@
   const forced = /[?&]guard=1\b/.test(location.search) || localStorage.getItem('cb-guard') === 'on';
   const isTouch = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
   if ((isDev && !forced) || isTouch) return;
+
+  window.addEventListener('contextmenu', (event) => event.preventDefault());
+  window.addEventListener('keydown', (event) => {
+    const modified = (event.ctrlKey && event.shiftKey) || (event.metaKey && event.altKey);
+    const inspect = modified && ['KeyI', 'KeyJ', 'KeyC'].includes(event.code);
+    const viewSource = (event.ctrlKey && event.code === 'KeyU') || (event.metaKey && event.altKey && event.code === 'KeyU');
+    if (event.code === 'F12' || inspect || viewSource) event.preventDefault();
+  }, true);
 
   const SIZE_THRESHOLD = 200; // px of "chrome" beyond what toolbars normally take
   const baseDpr = window.devicePixelRatio;

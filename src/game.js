@@ -220,8 +220,7 @@
       dailyStreak: 0,
       dailyBestRound: 0,
       lastDailyPlayDate: null,
-      dailyResults: {},
-      dailyProgress: {} // start time and wrong guesses of an unfinished daily, so reopening it can't reset them
+      dailyResults: {}
     };
   }
 
@@ -363,11 +362,14 @@
   // ===========================================================================
   // Letter boxes
   // ===========================================================================
-  function createLetterBoxes(wordLength, sumHints) {
+  /** `serverSums` (tile position -> running total) is given for the daily, whose word the browser doesn't have. */
+  function createLetterBoxes(wordLength, sumHints, serverSums) {
     const container = state.dom.letterContainer;
     container.innerHTML = '';
 
-    const checkpoints = pickSumCheckpoints(wordLength, sumHints);
+    const checkpoints = serverSums
+      ? new Set(Object.keys(serverSums).map(Number))
+      : pickSumCheckpoints(wordLength, sumHints);
     const numbers = wordToNumbers(state.run.currentWord);
     let cumulative = 0;
     state.run.checkpointSums = {};
@@ -384,7 +386,7 @@
       box.spellcheck = false;
       box.dataset.index = String(i);
 
-      cumulative += numbers[i];
+      cumulative = serverSums ? serverSums[i] : cumulative + numbers[i];
       const i18nTiles = window.I18n;
       let tileLabel = i18nTiles.t('letterOf').replace('{n}', String(i + 1)).replace('{total}', String(wordLength));
       if (checkpoints.has(i)) tileLabel += `, ${i18nTiles.t('runningTotal').replace('{sum}', String(cumulative))}`;
@@ -732,6 +734,7 @@
   }
 
   function resolveGuess(guess) {
+    if (state.mode === 'daily') return resolveDailyGuess(guess);
     state.run.checking = false;
     const indicator = state.dom.validityIndicator;
     const validityText = state.dom.validityText;
@@ -758,6 +761,61 @@
     }
   }
 
+  /** Non-words and repeats are settled here; anything else is judged by the server. */
+  async function resolveDailyGuess(guess) {
+    const indicator = state.dom.validityIndicator;
+    const validityText = state.dom.validityText;
+    const result = state.dom.result;
+    const run = state.run;
+    const puzzle = run.dailyPuzzle;
+    state.dom.resultText.textContent = wordToNumbers(guess).join('-');
+    result.className = 'result';
+
+    if (run.wrongGuesses.includes(guess)) {
+      run.checking = false;
+      clearTileState();
+      indicator.style.display = 'none';
+      showError(`${window.I18n.t('alreadyTried')} ${attemptsLeftText()}`);
+      return;
+    }
+    if (!WORDSDB.isValidWord(guess)) {
+      run.checking = false;
+      handleInvalidGuess(result, indicator, validityText);
+      return;
+    }
+
+    let answer;
+    try {
+      answer = await SupabaseClient.guessDaily(run.dailyLang, run.dailyDate, guess);
+    } catch (err) {
+      console.warn('Daily guess failed:', err.message);
+      run.checking = false;
+      if (state.mode !== 'daily' || run.dailyPuzzle !== puzzle) return;
+      // Nothing was judged, so it doesn't count as an attempt.
+      run.attemptsThisRound -= 1;
+      state.profile.totalAttempts -= 1;
+      state.dom.totalAttempts.textContent = String(state.profile.totalAttempts);
+      clearTileState();
+      indicator.style.display = 'none';
+      showError(window.I18n.t('dailyOffline'));
+      return;
+    }
+    run.checking = false;
+    // The player may have left the puzzle while the request was on its way.
+    if (state.mode !== 'daily' || run.dailyPuzzle !== puzzle) return;
+
+    if (answer.finished) {
+      run.dailyWord = answer.word;
+      run.currentWord = answer.solved ? guess : answer.word;
+    }
+    run.wrongGuesses = answer.wrong.filter((word) => word !== guess);
+    if (answer.solved) {
+      handleCorrectGuess(result, indicator, validityText, answer.elapsed_ms);
+    } else {
+      handleValidButWrongGuess(guess, result, indicator, validityText);
+    }
+  }
+
   function awardShardsForRound() {
     let shards = CONFIG.shardsPerCorrect;
     if (state.run.attemptsThisRound === 1) shards += CONFIG.shardsBonusNoMistakes;
@@ -765,7 +823,7 @@
     return shards;
   }
 
-  function handleCorrectGuess(result, indicator, validityText) {
+  function handleCorrectGuess(result, indicator, validityText, solveMs = Date.now() - state.run.roundStartTime) {
     AudioFX.correct();
     Haptics.fire('success');
     setTileState('solved', { stagger: 110, lock: true });
@@ -773,7 +831,6 @@
     result.classList.add('correct');
     indicator.className = 'validity-indicator valid';
 
-    const solveMs = Date.now() - state.run.roundStartTime;
     const shardsEarned = awardShardsForRound();
 
     state.profile.correctGuesses += 1;
@@ -827,12 +884,6 @@
   function todaysDailyResult(lang) {
     const result = state.profile.dailyResults?.[lang];
     return result && result.date === getCurrentDate() ? result : null;
-  }
-
-  function saveDailyProgress() {
-    const { dailyDate: date, dailyLang: lang, wrongGuesses, roundStartTime: startedAt } = state.run;
-    state.profile.dailyProgress = { ...state.profile.dailyProgress, [lang]: { date, startedAt, wrong: [...wrongGuesses] } };
-    persistProfile();
   }
 
   function formatDuration(ms) {
@@ -907,8 +958,6 @@
     result.classList.add('incorrect');
     indicator.className = 'validity-indicator invalid';
     const i18n = window.I18n;
-
-    if (state.mode === 'daily') saveDailyProgress();
 
     if (!outOfAttempts) {
       validityText.textContent = `❌ ${i18n.t('incorrectGuess')} ${attemptsLeftText()}`;
@@ -1436,50 +1485,48 @@
 
     try {
       const language = window.I18n.getLanguage();
-      const date = getCurrentDate();
-      console.log('Fetching daily challenge for language:', language);
-
-      const word = await SupabaseClient.getDailyChallenge(language, date);
-      console.log('Daily word received:', word);
-
-      if (!word) {
-        throw new Error(`No daily challenge word found for ${language}. Did you add it to the database?`);
-      }
+      const puzzle = await SupabaseClient.startDaily(language);
 
       state.mode = 'daily';
       state.run.round = 1;
       state.run.streak = 0;
       state.run.isActive = true;
-      state.run.dailyWord = word;
-      state.run.dailyDate = date;
+      state.run.dailyPuzzle = puzzle;
+      state.run.dailyWord = puzzle.word;
+      state.run.dailyDate = puzzle.date;
       state.run.dailyLang = language;
+      state.run.wrongGuesses = [...puzzle.wrong];
+      state.run.checking = false;
+
+      // Already finished with this account, but the local record is gone.
+      if (puzzle.finished) {
+        const dailyResult = recordDailyResult(puzzle.solved, puzzle.elapsed_ms);
+        state.dom.loadingOverlay.hidden = true;
+        showMenu();
+        showDailyResult(dailyResult, 0);
+        return;
+      }
 
       updateStatsDisplay();
-      startDailyRound();
+      startDailyRound(puzzle);
     } catch (err) {
       console.error('Daily challenge error:', err.message || err);
-      showToast('Daily: ' + (err.message || 'Error loading challenge'));
+      showToast(window.I18n.t('dailyOffline'));
       state.dom.loadingOverlay.hidden = true;
       showMenu();
     }
   }
 
-  function startDailyRound() {
+  function startDailyRound(puzzle) {
     showSubmitButton();
     resetRoundUi();
-    // Override normal word selection with fixed daily word
-    state.run.currentWord = state.run.dailyWord;
-    const numbers = wordToNumbers(state.run.currentWord);
-    state.run.currentNumbers = numbers.join('-');
-    const seed = `${state.run.dailyDate}:${state.run.dailyLang}:${state.run.dailyWord}`;
-    state.run.scrambledSequence = scrambleNumbers(numbers, CONSTANTS.seededRandom(seed));
+    // The browser only learns the length; placeholders stand in for the letters.
+    state.run.currentWord = '?'.repeat(puzzle.length);
+    state.run.currentNumbers = '';
+    state.run.scrambledSequence = puzzle.sequence;
     state.run.attemptsThisRound = 0;
-    const progress = state.profile.dailyProgress?.[state.run.dailyLang];
-    const saved = progress?.date === state.run.dailyDate ? progress : null;
-    state.run.wrongGuesses = saved ? [...saved.wrong] : [];
-    // The clock runs from the first time today's puzzle was opened, including time away from it.
-    state.run.roundStartTime = saved?.startedAt || Date.now();
-    saveDailyProgress();
+    // The server's clock runs from the first time today's puzzle was opened.
+    state.run.roundStartTime = Date.now() - puzzle.elapsed_ms;
 
     const ambiguousMatches = checkForAmbiguity(state.run.scrambledSequence);
     state.run.roundIsAmbiguous = ambiguousMatches.length > 1;
@@ -1492,7 +1539,7 @@
     state.dom.currentRound.textContent = '🎯';
     state.dom.streakValue.textContent = '—';
 
-    createLetterBoxes(state.run.currentWord.length, CONFIG.dailySumHints);
+    createLetterBoxes(puzzle.length, 0, puzzle.sums);
 
     state.dom.resultText.textContent = promptText();
     state.dom.result.className = 'result empty';

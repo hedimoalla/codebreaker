@@ -135,23 +135,19 @@ Cloud save, daily challenges, and future ranked mode require a Supabase project.
    - `20250920000001_init.sql` — profiles, words, ranked_sessions, leaderboard
    - `20250920000002_daily_challenges.sql` — daily challenge table + constraints
    - `20260923000001_daily_word_pool.sql` — enhanced daily word pool (replaces the above)
-3. Grant access to anon role:
-   ```sql
-   GRANT SELECT ON daily_challenges TO anon;
-   ```
+3. Then, in order:
+   - `20261006000001_enforce_rls.sql` and `20261006000002_daily_challenges_read_policy.sql` — row-level security
+   - `20261216000001_profiles_grants.sql` — cloud save access
+   - `20261216000002_daily_word_pool_trim.sql` — everyday words only in the daily pool
+   - `20261216000003_server_daily.sql` and `20261216000004_daily_alternates.sql` — the server checks daily guesses
+   - `20261216000005_daily_lockdown.sql` — stops the daily word being read directly (run once the app using the server check is live)
 
-**Seed daily words:**
-```sql
-INSERT INTO daily_challenges (date, word, lang) VALUES 
-  (CURRENT_DATE, 'HOUSE', 'en'),
-  (CURRENT_DATE, 'MAISON', 'fr')
-ON CONFLICT DO NOTHING;
-```
+The daily word is picked automatically and checked on the server, so it needs anonymous sign-in enabled. Scheduling uses the `pg_cron` extension.
 
 The app will automatically:
 - Sign users in anonymously when they enable Cloud Save
 - Sync progress to the cloud
-- Fetch today's daily challenge word
+- Check daily challenge guesses on the server (the word stays there until the game ends)
 - Track streaks and leaderboard entries (future phases)
 
 ## Word Lists

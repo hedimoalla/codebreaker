@@ -143,18 +143,15 @@
     }
   }
 
-  async function getDailyChallenge(language = 'en', date = new Date().toISOString().split('T')[0]) {
-    try {
-      const data = await request(
-        `/rest/v1/daily_challenges?date=eq.${date}&lang=eq.${language}&select=word`,
-        { method: 'GET' }
-      );
-      return (data && data.length > 0) ? data[0].word : null;
-    } catch (err) {
-      console.warn('Daily challenge fetch failed:', err.message);
-      return null;
-    }
+  /** Calls a database function as the signed-in player. */
+  async function rpc(name, args) {
+    const sess = await ensureSession();
+    return request(`/rest/v1/rpc/${name}`, { method: 'POST', body: JSON.stringify(args) }, sess.access_token);
   }
+
+  // The daily word stays on the server: these return the numbers and the verdict.
+  const startDaily = (language) => rpc('daily_start', { p_lang: language });
+  const guessDaily = (language, date, guess) => rpc('daily_guess', { p_lang: language, p_date: date, p_guess: guess });
 
   async function updateDailyStats(streak, bestRound) {
     if (!(await getSession())) return null;
@@ -175,7 +172,8 @@
     fetchProfile,
     upsertProfile,
     fetchLeaderboard,
-    getDailyChallenge,
+    startDaily,
+    guessDaily,
     updateDailyStats
   };
 
