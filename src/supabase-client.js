@@ -1,6 +1,6 @@
 /**
  * supabase-client.js — Supabase client wrapper using REST API directly.
- * Handles anonymous sign-in, profile sync, and (later) Google sign-in.
+ * Handles anonymous sign-in, session renewal, profile rows and the daily word.
  */
 (function (root) {
   'use strict';
@@ -8,85 +8,112 @@
   const PROJECT_URL = 'https://uimdsuuroysqajtulthx.supabase.co';
   const ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVpbWRzdXVyb3lzcWFqdHVsdGh4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODk5MTQyODcsImV4cCI6MjEwNTQ5MDI4N30.F73d3BRq5uhT9uVB9DlewBL2Da8w1nMhdJa587JX6Y0';
 
+  const SESSION_KEY = 'supabase_session';
   let session = null;
+  let refreshing = null;
 
-  async function authFetch(endpoint, options = {}) {
+  /** One REST call. Pass a token to act as the signed-in player; without one it's anonymous. */
+  async function request(endpoint, options = {}, token) {
     const headers = {
       'Content-Type': 'application/json',
       'apikey': ANON_KEY,
       ...options.headers
     };
-    if (session?.access_token) {
-      headers['Authorization'] = `Bearer ${session.access_token}`;
-    }
-    const response = await fetch(`${PROJECT_URL}${endpoint}`, {
-      ...options,
-      headers
-    });
+    if (token) headers['Authorization'] = `Bearer ${token}`;
+    const response = await fetch(`${PROJECT_URL}${endpoint}`, { ...options, headers });
+    const text = await response.text(); // some successful replies have no body
+    let body = null;
+    try { body = text ? JSON.parse(text) : null; } catch { /* not JSON */ }
     if (!response.ok) {
-      const error = await response.json().catch(() => ({ message: response.statusText }));
-      throw new Error(error.message || `HTTP ${response.status}`);
+      const error = new Error(body?.message || body?.msg || body?.error_description || `HTTP ${response.status}`);
+      error.status = response.status;
+      throw error;
     }
-    return response.json();
+    return body;
   }
 
-  async function signInAnonymously() {
-    const data = await authFetch('/auth/v1/signup', {
-      method: 'POST',
-      body: JSON.stringify({ data: {} })
-    });
-    session = data.session;
-    localStorage.setItem('supabase_session', JSON.stringify(session));
-    return session;
-  }
-
-  async function getSession() {
-    // Try to restore from localStorage first
-    if (!session) {
-      const stored = localStorage.getItem('supabase_session');
-      if (stored) {
-        try {
-          session = JSON.parse(stored);
-        } catch {
-          localStorage.removeItem('supabase_session');
-        }
-      }
-    }
-    return session;
-  }
-
-  async function signOut() {
-    const token = session?.access_token;
-    if (token) {
-      try {
-        await authFetch('/auth/v1/logout', {
-          method: 'POST'
-        });
-      } catch {
-        // Ignore errors on logout
-      }
-    }
-    session = null;
-    localStorage.removeItem('supabase_session');
-  }
-
-  async function fetchProfile() {
-    const sess = session || (await getSession());
-    if (!sess) return null;
-
+  function readStoredSession() {
     try {
-      const data = await authFetch(`/rest/v1/profiles?id=eq.${sess.user.id}&select=*`, {
-        method: 'GET'
-      });
-      return data && data.length > 0 ? data[0] : null;
-    } catch (err) {
-      console.warn('Profile fetch failed:', err.message);
+      const stored = JSON.parse(localStorage.getItem(SESSION_KEY));
+      return stored?.access_token && stored?.refresh_token && stored?.user?.id ? stored : null;
+    } catch {
       return null;
     }
   }
 
+  /** The auth endpoints reply with the session itself, not wrapped in an object. */
+  function storeSession(data) {
+    if (!data?.access_token || !data?.user?.id) throw new Error('Sign-in returned no session');
+    session = {
+      access_token: data.access_token,
+      refresh_token: data.refresh_token,
+      expires_at: data.expires_at || Math.floor(Date.now() / 1000) + data.expires_in,
+      user: data.user
+    };
+    localStorage.setItem(SESSION_KEY, JSON.stringify(session));
+    return session;
+  }
+
+  function clearSession() {
+    session = null;
+    localStorage.removeItem(SESSION_KEY);
+  }
+
+  async function signInAnonymously() {
+    return storeSession(await request('/auth/v1/signup', {
+      method: 'POST',
+      body: JSON.stringify({ data: {} })
+    }));
+  }
+
+  async function refreshSession() {
+    try {
+      return storeSession(await request('/auth/v1/token?grant_type=refresh_token', {
+        method: 'POST',
+        body: JSON.stringify({ refresh_token: session.refresh_token })
+      }));
+    } catch (err) {
+      if ([400, 401, 403].includes(err.status)) { // the login is no longer valid
+        clearSession();
+        return null;
+      }
+      throw err; // offline or server trouble: keep it and try again later
+    }
+  }
+
+  /** The stored login, renewed if it is about to expire, or null. */
+  async function getSession() {
+    session = readStoredSession() || session; // another tab may have renewed it
+    if (!session) return null;
+    if (session.expires_at - 60 > Date.now() / 1000) return session;
+    refreshing = refreshing || refreshSession().finally(() => { refreshing = null; });
+    return refreshing;
+  }
+
+  /** Reuses the existing anonymous account; only creates one if there is none. */
+  async function ensureSession() {
+    return (await getSession()) || signInAnonymously();
+  }
+
+  async function signOut() {
+    try {
+      const sess = await getSession();
+      if (sess) await request('/auth/v1/logout', { method: 'POST' }, sess.access_token);
+    } catch {
+      // Ignore errors on logout
+    }
+    clearSession();
+  }
+
+  async function fetchProfile() {
+    const sess = await getSession();
+    if (!sess) throw new Error('No session — sign in first');
+    const data = await request(`/rest/v1/profiles?id=eq.${sess.user.id}&select=*`, {}, sess.access_token);
+    return data && data.length > 0 ? data[0] : null;
+  }
+
   async function upsertProfile(profileData) {
-    const sess = session || (await getSession());
+    const sess = await getSession();
     if (!sess) throw new Error('No session — sign in first');
 
     const payload = {
@@ -95,16 +122,17 @@
       updated_at: new Date().toISOString()
     };
 
-    const data = await authFetch('/rest/v1/profiles?on_conflict=id&select=*', {
+    const data = await request('/rest/v1/profiles?on_conflict=id&select=*', {
       method: 'POST',
+      headers: { Prefer: 'resolution=merge-duplicates,return=representation' },
       body: JSON.stringify(payload)
-    });
+    }, sess.access_token);
     return data && data.length > 0 ? data[0] : null;
   }
 
   async function fetchLeaderboard(difficulty, language = 'en') {
     try {
-      const data = await authFetch(
+      const data = await request(
         `/rest/v1/leaderboard?difficulty=eq.${difficulty}&language=eq.${language}&order=best_round.desc&limit=50`,
         { method: 'GET' }
       );
@@ -117,7 +145,7 @@
 
   async function getDailyChallenge(language = 'en', date = new Date().toISOString().split('T')[0]) {
     try {
-      const data = await authFetch(
+      const data = await request(
         `/rest/v1/daily_challenges?date=eq.${date}&lang=eq.${language}&select=word`,
         { method: 'GET' }
       );
@@ -129,8 +157,7 @@
   }
 
   async function updateDailyStats(streak, bestRound) {
-    const sess = session || (await getSession());
-    if (!sess) return null;
+    if (!(await getSession())) return null;
 
     const today = new Date().toISOString().split('T')[0];
     return upsertProfile({
@@ -142,6 +169,7 @@
 
   const SupabaseClient = {
     signInAnonymously,
+    ensureSession,
     getSession,
     signOut,
     fetchProfile,

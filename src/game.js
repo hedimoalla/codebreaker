@@ -184,66 +184,25 @@
         return null;
       }
     },
-    async save(profile) {
+    async saveLocal(profile) {
       if (window.electronAPI) return window.electronAPI.storage.set(profile);
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(profile));
       } catch {
         // Storage unavailable (private browsing, quota) — progress just won't persist.
       }
-      // If cloud save is enabled and session exists, also push to cloud.
-      if (profile.settings?.cloudSaveEnabled && typeof window.SupabaseClient !== 'undefined') {
-        try {
-          const session = await window.SupabaseClient.getSession();
-          if (session) {
-            await window.SupabaseClient.upsertProfile({
-              display_name: profile.displayName || 'Player',
-              shards: profile.shards,
-              correct_guesses: profile.correctGuesses,
-              total_attempts: profile.totalAttempts,
-              best_round: profile.bestRound,
-              best_streak: profile.bestStreak,
-              fastest_solve_ms: profile.fastestSolveMs,
-              solved_ambiguous_count: profile.solvedAmbiguousCount,
-              has_seen_rules: profile.hasSeenRules,
-              achievements: profile.achievements,
-              purchases: profile.purchases,
-              settings: profile.settings
-            });
-          }
-        } catch (err) {
-          console.warn('Cloud sync failed:', err.message);
-          // Silently fail — local save succeeded, cloud sync is optional.
-        }
-      }
     },
-    async pullFromCloud() {
-      if (typeof window.SupabaseClient === 'undefined') return null;
-      try {
-        const session = await window.SupabaseClient.getSession();
-        if (!session) return null;
-        const profile = await window.SupabaseClient.fetchProfile();
-        if (!profile) return null;
-        // Map cloud profile to local structure
-        return {
-          shards: profile.shards,
-          correctGuesses: profile.correct_guesses,
-          totalAttempts: profile.total_attempts,
-          bestRound: profile.best_round,
-          bestStreak: profile.best_streak,
-          fastestSolveMs: profile.fastest_solve_ms,
-          solvedAmbiguousCount: profile.solved_ambiguous_count,
-          hasSeenRules: profile.has_seen_rules,
-          achievements: profile.achievements || {},
-          purchases: profile.purchases || {},
-          settings: profile.settings || {}
-        };
-      } catch (err) {
-        console.warn('Cloud pull failed:', err.message);
-        return null;
-      }
+    async save(profile) {
+      await this.saveLocal(profile);
+      // Not awaited: the game never waits on the network.
+      if (profile.settings?.cloudSaveEnabled) syncToCloud();
     }
   };
+
+  /** Failures are only logged: the local save already succeeded and the next one retries. */
+  function syncToCloud() {
+    cloud.sync().catch((err) => console.warn('Cloud sync failed:', err.message));
+  }
 
   function defaultProfile() {
     return {
@@ -350,6 +309,7 @@
       'scribblePad', 'clearCanvasBtn', 'ambiguityWarning', 'ambiguityToggle', 'ambiguityCount', 'parsingOptions', 'digitProgress',
       'letterContainer', 'submitBtn', 'nextWordBtn', 'hintBtn', 'hintCost', 'newGameBtn', 'clearBtn',
       'result', 'resultText', 'validityIndicator', 'validityText',
+      'dailyResultModal', 'dailyResultTitle', 'dailyResultBody', 'dailyBackBtn',
       'shardsValue', 'audioToggleBtn', 'achievementsBtn', 'storeBtn', 'settingsBtn', 'rulesBtn', 'rulesModal',
       'languageToggleBtn', 'themeToggleBtn', 'alphabetToggleBtn', 'alphabetReference',
       'bestRoundValue', 'lifetimeCorrectValue', 'achievementsCountValue', 'alphabetGrid',
@@ -387,6 +347,18 @@
   function applyInkTheme() {
     state.dom.scribblePad.style.color = THEME_COLORS[state.profile.settings.inkTheme] || THEME_COLORS.default;
   }
+
+  const cloud = window.CloudSync.create({
+    client: window.SupabaseClient,
+    getProfile: () => state.profile,
+    onChange: () => {
+      Persistence.saveLocal(state.profile);
+      applySettingsToUi();
+      updateShardsDisplay();
+      updateStatsDisplay();
+      renderDailyMenuState();
+    }
+  });
 
   // ===========================================================================
   // Letter boxes
@@ -901,43 +873,25 @@
 
   function showDailyResult(dailyResult, shardsEarned) {
     const i18n = window.I18n;
-    const heading = dailyResult.solved ? i18n.t('dailyComplete') : i18n.t('dailyMissed');
     const timeLine = dailyResult.solved
-      ? `<div style="color: var(--text-dim); font-size: 0.9em; margin-bottom: 8px;">${i18n.t('dailyTime')}: ${formatDuration(dailyResult.solveMs)}</div>`
+      ? `<div>${i18n.t('dailyTime')}: <strong>${formatDuration(dailyResult.solveMs)}</strong></div>`
       : '';
-    const shardsLine = shardsEarned
-      ? `<div style="color: var(--accent-text); font-size: 1.1em; font-weight: bold;">+${shardsEarned}◆</div>`
-      : '';
+    const shardsLine = shardsEarned ? `<div class="daily-shards">+${shardsEarned}◆</div>` : '';
 
-    const modal = state.dom.result;
-    modal.innerHTML = `
-      <div style="text-align: center; padding: 40px 20px;">
-        <h2 style="color: var(--accent-text); font-size: 2em; margin-bottom: 20px;">${heading}</h2>
-        <div style="background: var(--surface-2); border: 1px solid var(--line); border-radius: 12px; padding: 30px; margin-bottom: 20px;">
-          <div style="margin-bottom: 20px;">
-            <div style="color: var(--text-dim); font-size: 0.9em; margin-bottom: 8px;">${i18n.t('dailyWord')}: <strong>${dailyResult.word}</strong></div>
-            ${timeLine}
-            ${shardsLine}
-          </div>
-          <hr style="border: none; border-top: 1px solid var(--line); margin: 20px 0;">
-          <div style="font-size: 0.95em;">
-            <div style="margin: 10px 0;">${i18n.t('dailyStreak')}: <strong>${state.profile.dailyStreak}</strong></div>
-            <div style="margin: 10px 0;">${i18n.t('attempts')}: <strong>${dailyResult.attempts}</strong></div>
-            <div style="margin: 10px 0;">${i18n.t('dailyComeBack')}</div>
-          </div>
-        </div>
-        <button id="dailyBackBtn" style="background: var(--accent); color: var(--accent-ink); font-weight: 800; border: none; padding: 12px 30px; border-radius: 8px; font-size: 1em; cursor: pointer;">${i18n.t('backToMenu')}</button>
+    state.dom.dailyResultTitle.textContent = dailyResult.solved ? i18n.t('dailyComplete') : i18n.t('dailyMissed');
+    state.dom.dailyResultBody.innerHTML = `
+      <div class="daily-word">${i18n.t('dailyWord')}: <strong>${dailyResult.word}</strong></div>
+      ${shardsLine}
+      <div class="daily-facts">
+        ${timeLine}
+        <div>${i18n.t('dailyStreak')}: <strong>${state.profile.dailyStreak}</strong></div>
+        <div>${i18n.t('attempts')}: <strong>${dailyResult.attempts}</strong></div>
+        <div>${i18n.t('dailyComeBack')}</div>
       </div>
     `;
-    modal.className = dailyResult.solved ? 'result correct' : 'result incorrect';
-
-    // Add click handler after DOM is updated
-    setTimeout(() => {
-      const backBtn = document.getElementById('dailyBackBtn');
-      if (backBtn) {
-        backBtn.addEventListener('click', () => showMenu());
-      }
-    }, 0);
+    state.dom.dailyBackBtn.textContent = i18n.t('backToMenu');
+    openModal('dailyResultModal');
+    setTimeout(() => state.dom.dailyBackBtn.focus(), 0);
   }
 
   function getCurrentDate() {
@@ -1323,8 +1277,10 @@
   async function resetAllProgress() {
     const confirmed = window.confirm('Reset ALL progress? This clears shards, achievements, and stats. This cannot be undone.');
     if (!confirmed) return;
-    const hadSeenRules = state.profile.hasSeenRules;
+    const { hasSeenRules: hadSeenRules, settings: { cloudSaveEnabled } } = state.profile;
     state.profile = defaultProfile();
+    state.profile.settings.cloudSaveEnabled = cloudSaveEnabled;
+    state.profile.replaceCloud = true; // or the next sync would merge the old progress back
     state.profile.hasSeenRules = hadSeenRules; // resetting progress shouldn't bring the walkthrough back
     state.run.round = 1;
     state.run.streak = 0;
@@ -1548,9 +1504,8 @@
     state.dom.loadingOverlay.hidden = true;
   }
 
-  /** Undo what a finished daily leaves behind: its result screen and the locked hint button. */
+  /** The daily locks the hint button; give it back to the next round. */
   function resetRoundUi() {
-    state.dom.result.replaceChildren(state.dom.resultText);
     state.dom.hintBtn.disabled = false;
   }
 
@@ -1610,6 +1565,10 @@
     state.dom.clearBtn.addEventListener('click', clearInput);
     state.dom.hintBtn.addEventListener('click', useHint);
     state.dom.clearCanvasBtn.addEventListener('click', clearScribble);
+    state.dom.dailyBackBtn.addEventListener('click', () => {
+      closeModal('dailyResultModal');
+      showMenu();
+    });
 
     // Language screen buttons
     state.dom.enLangBtn.addEventListener('click', () => setHomeLanguage('en'));
@@ -1678,11 +1637,10 @@
     state.dom.cloudSaveToggle.addEventListener('change', async () => {
       const enabled = state.dom.cloudSaveToggle.checked;
       state.profile.settings.cloudSaveEnabled = enabled;
-      if (enabled && typeof window.SupabaseClient !== 'undefined') {
+      if (enabled) {
         try {
-          await window.SupabaseClient.signInAnonymously();
-          // Sync current profile to cloud
-          await persistProfile();
+          await cloud.sync();
+          await Persistence.saveLocal(state.profile);
           showToast('Cloud save enabled!');
         } catch (err) {
           console.error('Cloud sign-in failed:', err);
@@ -1748,6 +1706,7 @@
     applySettingsToUi();
     updateShardsDisplay();
     updateStatsDisplay();
+    if (state.profile.settings.cloudSaveEnabled) syncToCloud();
 
     let envAnalyticsEnabled = false;
     let version = '1.0.0 (web)';

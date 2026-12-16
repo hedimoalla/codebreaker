@@ -217,7 +217,7 @@
                 <span id="validityText">Checking your guess<span class="loading-dots">...</span></span>
             </div>
 
-            <details class="scribble-area">
+            <details class="scribble-area" open>
                 <summary class="scribble-summary"><span data-i18n="scribbleHeader">&#128221; Scribble Area - Draft your solution</span></summary>
                 <div class="scribble-header">
                     <button class="scribble-btn" id="clearCanvasBtn">Clear</button>
@@ -313,6 +313,20 @@
         </div>
     </div>
 
+    <!-- Daily challenge result -->
+    <div class="modal-overlay" id="dailyResultModal" hidden>
+        <div class="modal daily-modal" role="dialog" aria-modal="true" aria-labelledby="dailyResultTitle">
+            <div class="modal-header">
+                <h2 id="dailyResultTitle"></h2>
+                <button class="modal-close" data-close-modal="dailyResultModal" aria-label="Close">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div id="dailyResultBody"></div>
+                <button class="daily-back" id="dailyBackBtn"></button>
+            </div>
+        </div>
+    </div>
+
     <!-- Settings modal -->
     <div class="modal-overlay" id="settingsModal" hidden>
         <div class="modal">
@@ -404,6 +418,7 @@
     <script src="constants.js"></script>
     <script src="words-db.js"></script>
     <script src="supabase-client.js"></script>
+    <script src="cloud-sync.js"></script>
     <script src="tutorial.js"></script>
     <script src="game.js"></script>
 </body>
