@@ -77,7 +77,6 @@ CodeBreaker/
 ├── test/                       # node --test
 ├── main.js, preload.js         # Electron entry point
 ├── mobile/                     # Capacitor config and icon
-├── src-tauri/                  # Tauri config (alternative desktop packager)
 ├── steam/                      # Steam upload scaffolding
 ├── assets/                     # app icons
 └── .env.example                # settings read by the Electron app
@@ -151,16 +150,6 @@ npm run build:linux
 ```
 
 Output goes to `dist/`. Configuration is in `electron-builder.json`.
-
-### Desktop (Tauri)
-
-```bash
-npm run tauri:icon   # once
-npm run tauri:dev
-npm run tauri:build
-```
-
-Needs the [Rust toolchain](https://www.rust-lang.org/tools/install) and the [Tauri prerequisites](https://tauri.app/v1/guides/getting-started/prerequisites). The content security policy in `src-tauri/tauri.conf.json` does not allow Supabase yet, so add `https://*.supabase.co` to its `connect-src` before relying on the daily or cloud save.
 
 ### iOS / Android (Capacitor)
 

@@ -27,10 +27,6 @@ data/words-source.json
 mobile/ios/
 mobile/android/
 
-# Tauri build artifacts
-src-tauri/target/
-src-tauri/icons/
-
 # Environment secrets
 .env.local
 .env.*.local

@@ -29,9 +29,6 @@
     "cap:open:ios": "cd mobile && npx cap open ios",
     "cap:open:android": "cd mobile && npx cap open android",
     "cap:assets": "cd mobile && npx capacitor-assets generate",
-    "tauri:icon": "tauri icon assets/icon.png -o src-tauri/icons",
-    "tauri:dev": "tauri dev",
-    "tauri:build": "tauri build",
     "db:build": "node scripts/build-word-db.js",
     "vendor:prepare": "node scripts/prepare-vendor.js",
     "test": "node --test",
@@ -57,7 +54,6 @@
     "@capacitor/cli": "^6.1.2",
     "@capacitor/core": "^6.1.2",
     "@capacitor/ios": "^6.1.2",
-    "@tauri-apps/cli": "^1.6.0",
     "electron": "^28.0.0",
     "electron-builder": "^24.9.1",
     "http-server": "^14.1.1"
