@@ -42,3 +42,12 @@ test('every achievement and store item has a name and a description', () => {
   assert.strictEqual(keys.length, (9 + 7) * 2);
   assert.deepStrictEqual(keys.filter((key) => !(key in en)), []);
 });
+
+test('the privacy and credits pages say as much in French as in English', () => {
+  ['privacy.html', 'credits.html'].forEach((page) => {
+    const [, en, fr] = read(page).split(/<div data-lang="(?:en|fr)"/);
+    ['<h2>', '<p>', '<li>', '<a '].forEach((tag) => {
+      assert.strictEqual(fr.split(tag).length, en.split(tag).length, `${page}: ${tag}`);
+    });
+  });
+});

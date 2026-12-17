@@ -1,0 +1,28 @@
+/* Shared by the privacy policy and credits pages. */
+.policy-container {
+    background: rgba(255, 255, 255, 0.95);
+    border-radius: 20px;
+    padding: 40px;
+    max-width: 760px;
+    width: 100%;
+    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+    text-align: left;
+    line-height: 1.6;
+    color: #333;
+}
+.policy-container h1 { color: #333; margin-bottom: 4px; }
+.policy-container .updated { color: #777; font-size: 0.9em; margin-bottom: 25px; }
+.policy-container h2 { color: #667eea; margin: 28px 0 10px; font-size: 1.2em; }
+.policy-container p, .policy-container li { color: #444; margin-bottom: 10px; }
+.policy-container ul { padding-left: 22px; }
+.policy-container a { overflow-wrap: anywhere; }
+.back-link {
+    display: inline-block; margin-top: 30px; color: #667eea; font-weight: 600; text-decoration: none;
+}
+.back-link:hover { text-decoration: underline; }
+.lang-toggle { display: flex; justify-content: flex-end; gap: 6px; margin-bottom: 8px; }
+.lang-toggle button {
+    border: 1px solid #c9cdf5; background: none; color: #667eea; font-weight: 700;
+    border-radius: 8px; padding: 4px 12px; cursor: pointer;
+}
+.lang-toggle button[aria-pressed='true'] { background: #667eea; border-color: #667eea; color: #fff; }

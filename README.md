@@ -263,4 +263,4 @@ to reflect optional Supabase integration and daily challenge data retrieval.
 
 ## License
 
-MIT — see `LICENSE`.
+MIT — see `LICENSE`. The word lists are not covered by it: see [data/lists/LICENSE.md](data/lists/LICENSE.md).

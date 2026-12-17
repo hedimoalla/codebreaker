@@ -7,100 +7,170 @@
     <link rel="icon" href="assets/favicon.png" sizes="64x64">
     <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
     <link rel="stylesheet" href="styles.css">
-    <style>
-        .policy-container {
-            background: rgba(255, 255, 255, 0.95);
-            border-radius: 20px;
-            padding: 40px;
-            max-width: 760px;
-            width: 100%;
-            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
-            text-align: left;
-            line-height: 1.6;
-            color: #333;
-        }
-        .policy-container h1 { color: #333; margin-bottom: 4px; }
-        .policy-container .updated { color: #777; font-size: 0.9em; margin-bottom: 25px; }
-        .policy-container h2 { color: #667eea; margin: 28px 0 10px; font-size: 1.2em; }
-        .policy-container p, .policy-container li { color: #444; margin-bottom: 10px; }
-        .policy-container ul { padding-left: 22px; }
-        .back-link {
-            display: inline-block; margin-top: 30px; color: #667eea; font-weight: 600; text-decoration: none;
-        }
-        .back-link:hover { text-decoration: underline; }
-        .disclaimer {
-            background: rgba(255, 193, 7, 0.12); border: 2px solid rgba(255, 193, 7, 0.3);
-            border-radius: 10px; padding: 14px 16px; margin-bottom: 20px; font-size: 0.9em; color: #856404;
-        }
-    </style>
+    <link rel="stylesheet" href="legal.css">
 </head>
 <body>
     <div class="policy-container">
-        <h1>Privacy Policy</h1>
-        <div class="updated">Last updated: December 16, 2026</div>
-
-        <div class="disclaimer">
-            This policy describes what the CodeBreaker app itself does today. It is a plain-language
-            template, not legal advice — have it reviewed before relying on it for an App
-            Store / Play Store / Steam submission.
+        <div class="lang-toggle" role="group" aria-label="Language / Langue">
+            <button type="button" data-show-lang="en">EN</button>
+            <button type="button" data-show-lang="fr">FR</button>
         </div>
 
-        <h2>Summary</h2>
-        <p>CodeBreaker is a single-player word puzzle game. It does not ask for your name, email or a
-        password, and practice games stay on your device. The daily challenge and the optional cloud
-        save use our online server, as described below.</p>
+        <div data-lang="en" lang="en">
+            <h1>Privacy Policy</h1>
+            <div class="updated">Last updated: December 17, 2026</div>
 
-        <h2>Daily challenge and cloud save</h2>
-        <ul>
-            <li><strong>Daily challenge:</strong> to check answers without sending the word to your
-            device, the game creates an anonymous player ID and stores, against that ID, when you opened
-            each daily puzzle, your wrong guesses and whether you solved it.</li>
-            <li><strong>Cloud save (off unless you turn it on):</strong> a copy of your progress and
-            settings is stored under the same anonymous ID.</li>
-        </ul>
-        <p>Our database is hosted by Supabase, which, like any web server, also processes your IP
-        address when the game connects. To have your online data deleted, contact us at the address
-        below.</p>
+            <h2>Summary</h2>
+            <p>CodeBreaker is a single-player word puzzle game. It does not ask for your name, email or
+            a password. Practice games stay on your device. The daily challenge and the optional cloud
+            save use our online server, as described below.</p>
 
-        <h2>What's stored, and where</h2>
-        <p>Your progress (round reached, correct guesses, shard balance, unlocked achievements, and
-        settings like audio/theme) is saved <strong>locally on your device</strong>:</p>
-        <ul>
-            <li><strong>Desktop (Windows/macOS/Linux):</strong> a JSON file in your OS user-data
-            folder (e.g. <code>%APPDATA%/CodeBreaker</code> on Windows).</li>
-            <li><strong>Web / mobile:</strong> your browser or app's local storage on-device.</li>
-        </ul>
-        <p>This data leaves your device only if you turn on cloud save or export it yourself. You can
-        erase it at any time via Settings → "Reset All Progress", or by uninstalling the app.</p>
+            <h2>Daily challenge and cloud save</h2>
+            <ul>
+                <li><strong>Daily challenge:</strong> so that the word is not sent to your device before
+                you finish, the game creates an anonymous player ID and stores against it when you opened
+                each daily puzzle, your wrong guesses, and whether and when you finished it.</li>
+                <li><strong>Cloud save (off unless you turn it on):</strong> a copy of your progress and
+                settings is stored under the same anonymous ID.</li>
+            </ul>
+            <p>Our database is hosted by Supabase, which, like any web server, also processes your IP
+            address when the game connects, as does the company hosting the web version. We currently
+            keep online data with no expiry date.</p>
 
-        <h2>Analytics</h2>
-        <p>The app includes an analytics module (for understanding play patterns and balancing
-        difficulty) that is <strong>disabled by default</strong>. If a future build enables it, events
-        are anonymous gameplay counters (e.g. "round completed") with no personal identifiers, and
-        this policy will be updated to name the destination before that ships.</p>
+            <h2>What is stored on your device</h2>
+            <p>Your progress (rounds, correct guesses, shards, achievements, daily results) and your
+            settings are saved on your device, along with the sign-in token for your anonymous ID:</p>
+            <ul>
+                <li><strong>Web and mobile:</strong> in your browser's or the app's local storage.</li>
+                <li><strong>Desktop:</strong> in the app's folder in your operating system's user data
+                (<code>%APPDATA%/CodeBreaker</code> on Windows).</li>
+            </ul>
+            <p>The game does not use advertising or tracking cookies.</p>
 
-        <h2>Purchases</h2>
-        <p>The in-app store in the current build runs in a local sandbox — no payment details are
-        collected or transmitted by CodeBreaker itself. When distributed through Steam, the Apple App
-        Store, or Google Play, real purchases are handled entirely by those platforms under their own
-        privacy policies; CodeBreaker only receives confirmation that an entitlement was granted.</p>
+            <h2>Erasing your data</h2>
+            <ul>
+                <li>Settings → "Reset All Progress" erases your progress. If cloud save is on, the cloud
+                copy is replaced too.</li>
+                <li>This does not delete the daily challenge records or your anonymous ID on our server.
+                Clearing the site's data or deleting the app's data only removes what is on your
+                device.</li>
+                <li>To ask for your online data to be deleted, contact us at the address below. Because
+                the data is not linked to your name or email, we may not be able to tell which records
+                are yours.</li>
+            </ul>
 
-        <h2>Third parties</h2>
-        <p>No advertising, tracking, or crash-reporting SDKs are currently integrated. If any are
-        added in the future (e.g. an ad network on mobile), this policy will be updated first to
-        disclose what they collect.</p>
+            <h2>Analytics</h2>
+            <p>The game contains an analytics module that is turned off and has nowhere to send data.
+            If that changes, this page will be updated first.</p>
 
-        <h2>Children's privacy</h2>
-        <p>CodeBreaker does not ask anyone, of any age, for personal details.</p>
+            <h2>Purchases</h2>
+            <p>The in-game store is currently a simulation: nothing is charged and no payment details
+            are collected. If real purchases are added, this page will be updated first to say who
+            handles them.</p>
 
-        <h2>Changes to this policy</h2>
-        <p>If what the app collects changes, this page will be updated and the "Last updated" date
-        above will change accordingly.</p>
+            <h2>Other companies</h2>
+            <p>The game contains no advertising, tracking or crash-reporting tools. The only companies
+            that process data for us are Supabase (database) and the company hosting the web
+            version.</p>
 
-        <h2>Contact</h2>
-        <p>Questions about this policy: <a href="mailto:hedimoalla@gmail.com">hedimoalla@gmail.com</a></p>
+            <h2>Your rights</h2>
+            <p>Depending on where you live, you may have the right to see, correct or delete data about
+            you, and to complain to your data protection authority. Contact us to use these
+            rights.</p>
 
-        <a class="back-link" href="index.html">&larr; Back to CodeBreaker</a>
+            <h2>Children</h2>
+            <p>The game does not ask anyone, of any age, for personal details.</p>
+
+            <h2>Changes to this policy</h2>
+            <p>If what the game collects changes, this page and the date above will be updated.</p>
+
+            <h2>Contact</h2>
+            <p>Questions about this policy: <a href="mailto:hedimoalla@gmail.com">hedimoalla@gmail.com</a></p>
+
+            <a class="back-link" href="index.html">&larr; Back to CodeBreaker</a>
+        </div>
+
+        <div data-lang="fr" lang="fr">
+            <h1>Politique de confidentialité</h1>
+            <div class="updated">Dernière mise à jour : 17 décembre 2026</div>
+
+            <h2>En bref</h2>
+            <p>CodeBreaker est un jeu de mots en solitaire. Il ne vous demande ni nom, ni adresse
+            e-mail, ni mot de passe. Les parties d’entraînement restent sur votre appareil. Le défi du
+            jour et la sauvegarde cloud facultative utilisent notre serveur en ligne, comme décrit
+            ci-dessous.</p>
+
+            <h2>Défi du jour et sauvegarde cloud</h2>
+            <ul>
+                <li><strong>Défi du jour :</strong> pour que le mot ne soit pas envoyé à votre appareil
+                avant que vous ayez terminé, le jeu crée un identifiant de joueur anonyme et y associe
+                l’heure à laquelle vous avez ouvert chaque défi, vos mauvaises réponses, ainsi que le
+                résultat et l’heure de fin.</li>
+                <li><strong>Sauvegarde cloud (désactivée tant que vous ne l’activez pas) :</strong> une
+                copie de votre progression et de vos paramètres est conservée sous le même identifiant
+                anonyme.</li>
+            </ul>
+            <p>Notre base de données est hébergée par Supabase qui, comme tout serveur web, traite aussi
+            votre adresse IP lorsque le jeu se connecte, tout comme l’hébergeur de la version web. Nous
+            conservons actuellement les données en ligne sans date d’expiration.</p>
+
+            <h2>Ce qui est enregistré sur votre appareil</h2>
+            <p>Votre progression (manches, mots trouvés, fragments, réalisations, résultats des défis)
+            et vos paramètres sont enregistrés sur votre appareil, avec le jeton de connexion de votre
+            identifiant anonyme :</p>
+            <ul>
+                <li><strong>Web et mobile :</strong> dans le stockage local de votre navigateur ou de
+                l’application.</li>
+                <li><strong>Ordinateur :</strong> dans le dossier de l’application, parmi les données
+                utilisateur du système (<code>%APPDATA%/CodeBreaker</code> sous Windows).</li>
+            </ul>
+            <p>Le jeu n’utilise aucun cookie publicitaire ou de suivi.</p>
+
+            <h2>Effacer vos données</h2>
+            <ul>
+                <li>Paramètres → « Réinitialiser la progression » efface votre progression. Si la
+                sauvegarde cloud est activée, la copie en ligne est également remplacée.</li>
+                <li>Cela ne supprime ni les enregistrements du défi du jour ni votre identifiant anonyme
+                sur notre serveur. Effacer les données du site ou de l’application ne supprime que ce
+                qui se trouve sur votre appareil.</li>
+                <li>Pour demander la suppression de vos données en ligne, contactez-nous à l’adresse
+                ci-dessous. Comme ces données ne sont liées ni à votre nom ni à votre adresse e-mail, il
+                est possible que nous ne puissions pas identifier les vôtres.</li>
+            </ul>
+
+            <h2>Mesure d’audience</h2>
+            <p>Le jeu contient un module de statistiques qui est désactivé et n’a aucune destination
+            d’envoi. Si cela change, cette page sera mise à jour au préalable.</p>
+
+            <h2>Achats</h2>
+            <p>La boutique du jeu est pour l’instant une simulation : rien n’est débité et aucune donnée
+            de paiement n’est collectée. Si de vrais achats sont ajoutés, cette page sera d’abord mise à
+            jour pour indiquer qui les traite.</p>
+
+            <h2>Autres entreprises</h2>
+            <p>Le jeu ne contient aucun outil de publicité, de suivi ou de rapport de plantage. Les
+            seules entreprises qui traitent des données pour nous sont Supabase (base de données) et
+            l’hébergeur de la version web.</p>
+
+            <h2>Vos droits</h2>
+            <p>Selon votre lieu de résidence, vous pouvez avoir le droit de consulter, de corriger ou de
+            faire supprimer les données qui vous concernent, et d’adresser une réclamation à votre
+            autorité de protection des données (en France, la CNIL). Contactez-nous pour exercer ces
+            droits.</p>
+
+            <h2>Enfants</h2>
+            <p>Le jeu ne demande d’informations personnelles à personne, quel que soit son âge.</p>
+
+            <h2>Modifications de cette politique</h2>
+            <p>Si les données collectées par le jeu changent, cette page et la date ci-dessus seront
+            mises à jour.</p>
+
+            <h2>Contact</h2>
+            <p>Questions sur cette politique : <a href="mailto:hedimoalla@gmail.com">hedimoalla@gmail.com</a></p>
+
+            <a class="back-link" href="index.html">&larr; Retour à CodeBreaker</a>
+        </div>
     </div>
+    <script src="legal.js"></script>
 </body>
 </html>
