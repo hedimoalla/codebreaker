@@ -623,6 +623,7 @@
   function startNewRound() {
     showSubmitButton();
     resetRoundUi();
+    clearScribble(); // notes belong to the previous puzzle
     state.run.lang = window.I18n.getLanguage();
     const tier = CONSTANTS.tierFor(state.difficulty, state.run.round);
     state.run.currentWord = WORDSDB.randomWordForTier(tier);
@@ -698,7 +699,6 @@
   }
 
   function goToNextWord() {
-    clearScribble();
     state.dom.validityIndicator.style.display = 'none';
     state.run.round += 1;
     state.run.isActive = true;
