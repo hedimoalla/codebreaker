@@ -21,8 +21,8 @@
             <div class="updated">Last updated: December 17, 2026</div>
 
             <h2>Summary</h2>
-            <p>CodeBreaker is a single-player word puzzle game. It does not ask for your name or a password, and asks for your email address
-            only if you buy something or sign in. Practice games stay on your device. The daily
+            <p>CodeBreaker is a single-player word puzzle game. It does not ask for a password, and asks for your email address or a Google
+            sign-in only if you buy something or sign in. Practice games stay on your device. The daily
             challenge, the optional cloud save and purchases use our online server, as described
             below.</p>
 
@@ -35,11 +35,15 @@
                 <li><strong>Daily challenge:</strong> so that the word is not sent to your device before
                 you finish, the game creates an anonymous player ID and stores against it when you opened
                 each daily puzzle (including past ones opened from the Daily Word Archive), your wrong guesses, and whether and when you finished it.</li>
-                <li><strong>Cloud save (off unless you turn it on):</strong> a copy of your progress and
+                <li><strong>Cloud save (off until you sign in or turn it on; you can turn it off in Settings):</strong> a copy of your progress and
                 settings is stored under the same anonymous ID.</li>
                 <li><strong>Account:</strong> if you buy something or sign in, your email address is
-                added to your ID, so your purchase follows you to other devices. Supabase sends you
-                the sign-in link by email.</li>
+                added to your ID, so your purchase follows you to other devices. You can sign in with
+                a link that Supabase emails to you, or with Google. With Google, we receive your email
+                address, name and profile picture, which are stored with your ID; we only use the email
+                address. Opening the sign-in window loads Google's button, so Google then receives your IP address
+                and browser details and may use its own cookies, under its
+                <a href="https://policies.google.com/privacy">privacy policy</a>.</li>
             </ul>
             <p>Our database is hosted by Supabase. When your anonymous ID is created, Supabase's sign-in
             system stores your IP address and browser type with it. Like any web server, Supabase also
@@ -62,14 +66,14 @@
                 <li>Settings → "Reset All Progress" erases your progress. If cloud save is on, the cloud
                 copy is replaced too.</li>
                 <li>Settings → "Delete my online data" removes your ID from our server, with
-                your email address, the daily challenge records, the cloud copy and the record of
+                your email address (and the name and picture from Google), the daily challenge records, the cloud copy and the record of
                 your purchase, and turns cloud save off. You lose access to anything you bought;
                 Paddle keeps its own record of the sale. Progress on your device is kept. Playing the daily challenge or turning cloud save on
                 again creates a new anonymous ID. The button does not erase the security and server logs
                 that Supabase keeps, which can include your IP address.</li>
                 <li>Clearing the site's data or deleting the app's data only removes what is on your
                 device. Use the button first: afterwards the game can no longer tell which records are
-                yours, and unless you have signed in with your email, we
+                yours, and unless you have signed in, we
                 may not be able to either.</li>
             </ul>
 
@@ -87,8 +91,9 @@
 
             <h2>Other companies</h2>
             <p>The game itself contains no advertising, tracking or crash-reporting tools. The only
-            companies that process data for us are Supabase (database and sign-in emails), the company
-            hosting the web version and, when you buy, Paddle.</p>
+            companies that process data for us are Supabase (database and sign-in), the company
+            hosting the web version and, when you buy, Paddle. Google is involved only if you open
+            the sign-in window.</p>
 
             <h2>Your rights</h2>
             <p>Depending on where you live, you may have the right to see, correct or delete data about
@@ -96,7 +101,8 @@
             use these rights.</p>
 
             <h2>Children</h2>
-            <p>The game only asks for an email address, and only from someone buying or signing in.</p>
+            <p>The game only asks for an email address or a Google sign-in, and only from someone buying
+            or signing in.</p>
 
             <h2>Changes to this policy</h2>
             <p>If what the game collects changes, this page and the date above will be updated.</p>
@@ -112,8 +118,8 @@
             <div class="updated">Dernière mise à jour : 17 décembre 2026</div>
 
             <h2>En bref</h2>
-            <p>CodeBreaker est un jeu de mots en solitaire. Il ne vous demande ni nom ni mot de passe, et ne demande votre
-            adresse e-mail que si vous achetez quelque chose ou vous connectez. Les parties
+            <p>CodeBreaker est un jeu de mots en solitaire. Il ne vous demande pas de mot de passe, et ne demande votre
+            adresse e-mail ou une connexion Google que si vous achetez quelque chose ou vous connectez. Les parties
             d’entraînement restent sur votre appareil. Le défi du jour, la sauvegarde cloud
             facultative et les achats utilisent notre serveur en ligne, comme décrit ci-dessous.</p>
 
@@ -128,12 +134,18 @@
                 l’heure à laquelle vous avez ouvert chaque défi (y compris les anciens ouverts depuis l’Archive des
                 mots du jour), vos mauvaises réponses, ainsi que le
                 résultat et l’heure de fin.</li>
-                <li><strong>Sauvegarde cloud (désactivée tant que vous ne l’activez pas) :</strong> une
+                <li><strong>Sauvegarde cloud (désactivée tant que vous ne vous connectez pas ou ne l’activez pas ; vous pouvez la désactiver dans les Paramètres) :</strong> une
                 copie de votre progression et de vos paramètres est conservée sous le même identifiant
                 anonyme.</li>
                 <li><strong>Compte :</strong> si vous achetez quelque chose ou vous connectez, votre
                 adresse e-mail est ajoutée à votre identifiant, pour que votre achat vous suive sur
-                vos autres appareils. Supabase vous envoie le lien de connexion par e-mail.</li>
+                vos autres appareils. Vous pouvez vous connecter avec un lien que Supabase vous envoie par
+                e-mail, ou avec Google. Avec Google, nous recevons votre adresse e-mail, votre nom et votre
+                photo de profil, conservés avec votre identifiant ; nous n’utilisons que l’adresse e-mail.
+                L’ouverture de la fenêtre de connexion charge le bouton de Google : Google reçoit alors
+                votre adresse IP et des informations sur votre navigateur, et peut utiliser ses propres
+                cookies, selon sa <a href="https://policies.google.com/privacy?hl=fr">politique de
+                confidentialité</a>.</li>
             </ul>
             <p>Notre base de données est hébergée par Supabase. À la création de votre identifiant
             anonyme, le système de connexion de Supabase enregistre avec lui votre adresse IP et le type
@@ -159,7 +171,7 @@
                 <li>Paramètres → « Réinitialiser la progression » efface votre progression. Si la
                 sauvegarde cloud est activée, la copie en ligne est également remplacée.</li>
                 <li>Paramètres → « Supprimer mes données en ligne » retire de notre serveur votre
-                identifiant, avec votre adresse e-mail, les résultats du défi du jour, la copie cloud
+                identifiant, avec votre adresse e-mail (ainsi que le nom et la photo venant de Google), les résultats du défi du jour, la copie cloud
                 et la trace de votre achat, et désactive la sauvegarde cloud. Vous perdez l’accès à ce
                 que vous avez acheté ; Paddle conserve sa propre trace de la vente. La progression sur
                 votre appareil est conservée. Jouer au défi du jour ou réactiver la sauvegarde cloud crée un nouvel
@@ -167,7 +179,7 @@
                 conserve Supabase, qui peuvent contenir votre adresse IP.</li>
                 <li>Effacer les données du site ou de l’application ne supprime que ce qui se trouve sur
                 votre appareil. Utilisez d’abord le bouton : ensuite le jeu ne saura plus quels
-                enregistrements sont les vôtres et, si vous ne vous êtes pas connecté avec votre adresse e-mail,
+                enregistrements sont les vôtres et, si vous ne vous êtes pas connecté,
                 nous ne le saurons peut-être pas non plus.</li>
             </ul>
 
@@ -187,7 +199,8 @@
             <h2>Autres entreprises</h2>
             <p>Le jeu lui-même ne contient aucun outil de publicité, de suivi ou de rapport de plantage.
             Les seules entreprises qui traitent des données pour nous sont Supabase (base de données
-            et e-mails de connexion), l’hébergeur de la version web et, quand vous achetez, Paddle.</p>
+            et connexion), l’hébergeur de la version web et, quand vous achetez, Paddle. Google
+            n’intervient que si vous ouvrez la fenêtre de connexion.</p>
 
             <h2>Vos droits</h2>
             <p>Selon votre lieu de résidence, vous pouvez avoir le droit de consulter, de corriger ou de
@@ -196,7 +209,8 @@
             droits.</p>
 
             <h2>Enfants</h2>
-            <p>Le jeu ne demande qu’une adresse e-mail, et seulement à une personne qui achète ou se connecte.</p>
+            <p>Le jeu ne demande qu’une adresse e-mail ou une connexion Google, et seulement à une personne qui
+            achète ou se connecte.</p>
 
             <h2>Modifications de cette politique</h2>
             <p>Si les données collectées par le jeu changent, cette page et la date ci-dessus seront

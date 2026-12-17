@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' https://esm.sh https://cdn.paddle.com https://sandbox-cdn.paddle.com; style-src 'self' 'unsafe-inline' https://cdn.paddle.com https://sandbox-cdn.paddle.com; img-src 'self' data: https://*.paddle.com; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://*.paddle.com; frame-src https://*.paddle.com;">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' https://esm.sh https://cdn.paddle.com https://sandbox-cdn.paddle.com https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://cdn.paddle.com https://sandbox-cdn.paddle.com https://accounts.google.com/gsi/style; img-src 'self' data: https://*.paddle.com; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://*.paddle.com https://accounts.google.com/gsi/; frame-src https://*.paddle.com https://accounts.google.com/gsi/;">
     <title>CodeBreaker - Word Puzzle Game</title>
     <link rel="icon" href="assets/favicon.png" sizes="64x64">
     <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
@@ -19,6 +19,8 @@
                     <h2>CodeBreaker</h2>
                     <p class="menu-subtitle" data-i18n="homeTagline">Crack number sequences to reveal hidden words</p>
                 </div>
+                <div class="home-actions">
+                <button type="button" class="account-pill" id="homeAccountBtn" hidden>Sign in</button>
                 <div class="lang-switch" role="group" aria-label="Language" data-i18n-label="language">
                     <button class="lang-opt" id="enLangBtn" data-language="en" aria-pressed="false" title="English">
                         <svg class="language-flag" viewBox="0 0 60 30" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
@@ -41,6 +43,7 @@
                         <span class="lang-code">FR</span>
                         <span class="lang-dot" data-daily-lang="fr" aria-hidden="true"></span>
                     </button>
+                </div>
                 </div>
             </header>
 
@@ -464,6 +467,7 @@
     <script src="cloud-sync.js"></script>
     <script src="tutorial.js"></script>
     <script src="checkout.js"></script>
+    <script src="google-signin.js"></script>
     <script src="account.js"></script>
     <script src="game.js"></script>
 </body>

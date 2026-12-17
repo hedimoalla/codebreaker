@@ -32,7 +32,7 @@ A word puzzle in English and French. Each letter of a hidden word becomes a numb
 ### Languages and accounts
 
 - The interface, word lists, privacy policy and credits are in English and French. Accents are folded (é → E, ç → C) to fit the cipher.
-- Optional cloud save, switched on in Settings. It signs in anonymously: no email or password.
+- Optional cloud save, switched on in Settings or by signing in. On its own it signs in anonymously: no email or password.
 
 ## Quick start
 
@@ -178,7 +178,7 @@ See [steam/README.md](steam/README.md). `.\scripts\build-steam.ps1` builds and s
 
 The only item for sale is the Daily Word Archive; everything else is free and there are no ads. It is sold through [Paddle](https://www.paddle.com) (currently its **sandbox**, so no real money):
 
-1. The player signs in with an emailed link ([src/account.js](src/account.js)). Their anonymous account becomes a permanent one.
+1. The player signs in with Google or an emailed link ([src/account.js](src/account.js)). Their anonymous account becomes a permanent one, or they return to the one they already have.
 2. Paddle's checkout opens over the game ([src/checkout.js](src/checkout.js)), carrying the account's ID.
 3. Paddle calls [supabase/functions/paddle-webhook](supabase/functions/paddle-webhook/index.ts), which records the purchase. Refunds and chargebacks remove access.
 4. The database checks that record before serving any archived puzzle (`archive_allowed()`).
@@ -190,6 +190,7 @@ Supabase setup:
 - Run `supabase/migrations/20261217000003_purchases.sql` in the SQL editor.
 - Deploy the `paddle-webhook` Edge Function with **Verify JWT off**, and set the secret `PADDLE_WEBHOOK_SECRET`.
 - Authentication: enable **Manual linking**, and add the game's address to **URL Configuration** (Site URL and Redirect URLs).
+- Google sign-in: create a Web application OAuth client in Google Cloud. Add the game's addresses under **Authorized JavaScript origins** (for local work, both `http://localhost` and `http://localhost:8123`) and `https://<project ref>.supabase.co/auth/v1/callback` under redirect URIs. Enable Supabase's Google provider with its ID and secret, and set the same client ID in `src/google-signin.js`.
 - Without custom SMTP, sign-in emails only reach the project's own team members, about 2 an hour.
 
 Paddle setup: set a **Default payment link** under Checkout settings, and add a notification destination for `transaction.completed`, `adjustment.created` and `adjustment.updated` pointing to the function.
@@ -208,8 +209,8 @@ Going live:
 | --- | --- | --- |
 | Practice | Progress and settings | Nothing |
 | Daily challenge | Result and streak | Anonymous ID, time opened, wrong guesses, whether it was solved or finished |
-| Cloud save (opt-in) | Progress and settings | Anonymous ID and game progress |
-| Signing in or buying | Sign-in token | Email address, transaction number and date |
+| Cloud save (on after signing in, or opt-in) | Progress and settings | Anonymous ID and game progress |
+| Signing in or buying | Sign-in token | Email address (with Google, also name and picture), transaction number and date |
 
 **Settings → Delete my online data** removes the anonymous account and everything stored under it.
 
@@ -218,7 +219,6 @@ Progress is kept in `localStorage` (web and mobile) or a `save.json` file (Elect
 ## Not built yet
 
 - Leaderboard and ranked mode (some tables exist).
-- Email or Google sign-in, so progress can follow a player to another device.
 - Real payments.
 
 Practice progress and shards are calculated on the device, so a player can edit them. The level locks stop ordinary tricks, not someone who rewrites the game's code in their browser. Do not use them for rankings or paid items as they stand.

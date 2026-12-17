@@ -297,7 +297,7 @@
       'storeModal', 'storeItems', 'achievementsModal', 'achievementsList',
       'settingsModal', 'audioToggleCheckbox', 'hapticsToggle', 'hapticsRow', 'skipToPuzzle', 'inkThemeSelect', 'cloudSaveToggle',
       'appVersionValue', 'aboutVersionLabel', 'aboutModal', 'resetProgressBtn', 'deleteOnlineBtn', 'archiveBtn', 'archiveModal', 'archiveList',
-      'accountModal', 'accountBody', 'accountRow', 'accountEmail', 'accountBtn',
+      'accountModal', 'accountBody', 'accountRow', 'accountEmail', 'accountBtn', 'homeAccountBtn',
       'toast', 'loadingOverlay', 'loadingText', 'footerVersion',
       'languageSelect', 'themeSelect',
       'enLangBtn', 'frLangBtn',
@@ -333,6 +333,7 @@
   const account = window.Account.create({
     client: window.SupabaseClient,
     checkout: window.Checkout,
+    google: window.GoogleSignIn,
     ui: {
       get accountBody() { return state.dom.accountBody; },
       accountOpen: () => !state.dom.accountModal.hidden,
@@ -341,8 +342,13 @@
       closeModals: () => ['accountModal', 'storeModal', 'archiveModal', 'settingsModal'].forEach(closeModal),
       openArchive: () => openArchive(),
       unlocked: () => { if (!state.dom.archiveModal.hidden) loadArchive(); },
-      // A sign-in can switch accounts, so the cloud copy has to be looked at again.
-      signedIn: () => { if (state.profile.settings.cloudSaveEnabled) syncToCloud(); },
+      // Signing in turns cloud save on, so progress follows the account. It also
+      // syncs, since a sign-in can switch to an account with a cloud copy.
+      signedIn: () => {
+        state.profile.settings.cloudSaveEnabled = true;
+        applySettingsToUi();
+        Persistence.save(state.profile);
+      },
       beforeSignOut: async () => {
         // An upload after signing out would start a new anonymous account.
         clearTimeout(cloudTimer);
@@ -1151,6 +1157,9 @@
     state.dom.accountRow.hidden = !window.Checkout.onWeb();
     state.dom.accountEmail.textContent = email || '';
     state.dom.accountBtn.textContent = window.I18n.t(email ? 'signOut' : 'signIn');
+    state.dom.homeAccountBtn.hidden = state.dom.accountRow.hidden;
+    state.dom.homeAccountBtn.textContent = state.dom.accountBtn.textContent;
+    state.dom.homeAccountBtn.title = email || ''; // who is signed in
     if (!state.dom.storeModal.hidden) renderStore();
   }
 
@@ -1733,7 +1742,9 @@
     state.dom.rulesBtn.addEventListener('click', () => openModal('rulesModal'));
     state.dom.achievementsBtn.addEventListener('click', () => openModal('achievementsModal'));
     state.dom.storeBtn.addEventListener('click', () => openModal('storeModal'));
-    state.dom.accountBtn.addEventListener('click', () => (account.email() ? account.signOut() : account.signIn()));
+    [state.dom.accountBtn, state.dom.homeAccountBtn].forEach((button) => {
+      button.addEventListener('click', () => (account.email() ? account.signOut() : account.signIn()));
+    });
     state.dom.settingsBtn.addEventListener('click', () => openModal('settingsModal'));
     state.dom.audioToggleBtn.addEventListener('click', toggleAudio);
     state.dom.alphabetToggleBtn.addEventListener('click', toggleAlphabet);

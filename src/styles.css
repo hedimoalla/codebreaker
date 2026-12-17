@@ -671,6 +671,10 @@ label {
 .home-brand h2 { font-size: 1.7rem; margin-bottom: 4px; text-align: left; }
 .home-brand .menu-subtitle { margin: 0; font-size: 0.85rem; max-width: 30ch; }
 
+.home-actions { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: var(--space-2); flex-shrink: 0; }
+.account-pill { padding: 8px 14px; background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--radius-pill); color: var(--text); font: inherit; font-size: 0.8rem; font-weight: 700; cursor: pointer; }
+.account-pill:hover { border-color: var(--accent-text); color: var(--accent-text); }
+.account-pill[hidden] { display: none; }
 .lang-switch { display: inline-flex; padding: 3px; gap: 2px; background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--radius-pill); flex-shrink: 0; }
 .lang-opt {
     position: relative; display: inline-flex; align-items: center; gap: 6px;
@@ -747,7 +751,7 @@ label {
 }
 @media (max-width: 420px) {
     .home-head { flex-direction: column; align-items: stretch; }
-    .lang-switch { align-self: flex-start; }
+    .home-actions { justify-content: space-between; }
 }
 @media (max-height: 520px) {
     .menu-content.home { padding: var(--space-3) var(--space-4); }
@@ -1155,6 +1159,11 @@ input[type='checkbox'] { accent-color: var(--accent); width: 18px; height: 18px;
     background: none; border: none; padding: 4px 0; font: inherit; cursor: pointer;
     color: var(--accent-text); text-decoration: underline;
 }
+/* Google draws the button itself; the light scheme stops a white box around it in the dark theme. */
+.google-slot { display: flex; justify-content: center; min-height: 44px; margin: var(--space-3) 0; }
+.google-slot iframe { color-scheme: light; }
+.or-divider { display: flex; align-items: center; gap: var(--space-3); color: var(--text-dim); font-size: 0.85rem; }
+.or-divider::before, .or-divider::after { content: ''; flex: 1; border-top: 1px solid var(--line); }
 #accountBody > .menu-btn, #archiveList > .menu-btn { width: 100%; }
 #accountBody > .link-btn, #archiveList > .link-btn { display: block; margin: var(--space-3) auto 0; }
 .account-value { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; justify-content: flex-end; overflow-wrap: anywhere; }

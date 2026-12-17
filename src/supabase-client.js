@@ -187,6 +187,33 @@
     return { email: user.email, buy: pending.buy };
   }
 
+  // ---- Google sign-in ----
+  /**
+   * Signs in with the token from Google's button. Google is added to this device's
+   * anonymous account, which keeps its progress; if that Google login or its email
+   * already has an account, this signs in to that one instead.
+   */
+  async function signInWithGoogle(idToken, nonce) {
+    const grant = (extra, token) => request('/auth/v1/token?grant_type=id_token', {
+      method: 'POST',
+      body: JSON.stringify({ provider: 'google', id_token: idToken, nonce, ...extra })
+    }, token);
+
+    const sess = await ensureSession();
+    let data = null;
+    try {
+      data = await grant({ link_identity: true }, sess.access_token);
+    } catch (err) {
+      const taken = /identity_already_exists|email_exists/.test(err.code)
+        || /already (linked|been registered)/i.test(err.message);
+      if (!taken) throw err;
+    }
+    if (!data?.user?.email) data = await grant({});
+    storeSession(data);
+    localStorage.removeItem(PENDING_KEY);
+    return { email: data.user.email };
+  }
+
   /** Signs out this device only; the account and its purchase stay. */
   async function signOutHere() {
     try {
@@ -283,6 +310,7 @@
     getUser,
     requestEmailSignIn,
     completeSignIn,
+    signInWithGoogle,
     signOutHere,
     ownsArchive,
     fetchProfile,

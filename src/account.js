@@ -1,5 +1,5 @@
 /**
- * account.js — signing in by emailed link, buying the Daily Word Archive, and
+ * account.js — signing in with Google or an emailed link, buying the Daily Word Archive, and
  * showing what the player owns. The server decides who may open the archive;
  * nothing here grants access.
  */
@@ -13,9 +13,10 @@
   /**
    * @param client   SupabaseClient
    * @param checkout Checkout
+   * @param google   GoogleSignIn
    * @param ui       the pieces of the page this module needs (see game.js)
    */
-  function create({ client, checkout, ui }) {
+  function create({ client, checkout, google, ui }) {
     let email = null;
     let owns = false;
     let poll = null;
@@ -78,8 +79,33 @@
           problem.textContent = t(key);
         }
       });
-      show(text('signInIntro'), form);
+      const slot = el('div', { className: 'google-slot' });
+      show(text('signInIntro'), slot, Object.assign(text('orEmail'), { className: 'or-divider' }), form);
+      googleButton(slot, buy, problem);
       input.focus();
+    }
+
+    async function googleButton(slot, buy, problem) {
+      const failed = (err) => {
+        console.warn('Google sign-in failed:', err.message);
+        problem.textContent = t('googleFailed');
+      };
+      try {
+        await google.render(slot, {
+          locale: root.I18n.getLanguage(),
+          onToken: async (idToken, nonce) => {
+            problem.textContent = '';
+            try {
+              const result = await client.signInWithGoogle(idToken, nonce);
+              await signedIn(result.email, buy);
+            } catch (err) {
+              failed(err);
+            }
+          }
+        });
+      } catch (err) {
+        failed(err); // the email link still works
+      }
     }
 
     function sentView(address, buy) {
