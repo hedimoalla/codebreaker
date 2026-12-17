@@ -19,7 +19,7 @@
                     <h2>CodeBreaker</h2>
                     <p class="menu-subtitle" data-i18n="homeTagline">Crack number sequences to reveal hidden words</p>
                 </div>
-                <div class="lang-switch" role="group" aria-label="Language">
+                <div class="lang-switch" role="group" aria-label="Language" data-i18n-label="language">
                     <button class="lang-opt" id="enLangBtn" data-language="en" aria-pressed="false" title="English">
                         <svg class="language-flag" viewBox="0 0 60 30" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
                             <clipPath id="ukFlagClip"><path d="M30,15 h30 v15 z v15 h-30 z h-30 v-15 z v-15 h30 z"/></clipPath>
@@ -65,31 +65,31 @@
                 </section>
 
                 <section class="practice-card">
-                    <h3 id="selectDifficultyTitle">Select Difficulty</h3>
+                    <h3 id="selectDifficultyTitle" data-i18n="selectDifficulty">Select Difficulty</h3>
                     <div class="difficulty-options">
                         <button class="difficulty-btn" id="easyBtn" data-difficulty="easy">
                             <span class="difficulty-icon">🌱</span>
                             <div>
-                                <span class="difficulty-name">Easy</span>
-                                <span class="difficulty-desc">Short words, gentle progression</span>
+                                <span class="difficulty-name" data-i18n="easy">Easy</span>
+                                <span class="difficulty-desc" data-i18n="easyDesc">Short words, gentle progression</span>
                             </div>
                         </button>
                         <button class="difficulty-btn active" id="mediumBtn" data-difficulty="medium">
                             <span class="difficulty-icon">⚔️</span>
                             <div>
-                                <span class="difficulty-name">Medium</span>
-                                <span class="difficulty-desc">Balanced challenge</span>
+                                <span class="difficulty-name" data-i18n="medium">Medium</span>
+                                <span class="difficulty-desc" data-i18n="mediumDesc">Balanced challenge</span>
                             </div>
                         </button>
                         <button class="difficulty-btn" id="hardBtn" data-difficulty="hard">
                             <span class="difficulty-icon">🔥</span>
                             <div>
-                                <span class="difficulty-name">Hard</span>
-                                <span class="difficulty-desc">Long words, fast progression</span>
+                                <span class="difficulty-name" data-i18n="hard">Hard</span>
+                                <span class="difficulty-desc" data-i18n="hardDesc">Long words, fast progression</span>
                             </div>
                         </button>
                     </div>
-                    <button class="menu-btn play-btn" id="playBtn">Play</button>
+                    <button class="menu-btn play-btn" id="playBtn" data-i18n="play">Play</button>
                 </section>
             </div>
 
@@ -105,11 +105,11 @@
         <div class="main-game-area">
             <header class="top-bar">
                 <div class="title-block">
-                    <h1>CodeBreaker</h1>
-                    <p class="subtitle">Crack the number sequence to reveal the hidden word</p>
+                    <h1 data-i18n="title">CodeBreaker</h1>
+                    <p class="subtitle" data-i18n="subtitle">Crack the number sequence to reveal the hidden word</p>
                 </div>
                 <div class="player-bar">
-                    <div class="shards-pill" id="shardsPill" title="Shards — earn by solving, spend on hints">
+                    <div class="shards-pill" id="shardsPill" data-i18n-title="shardsPillTitle" title="Shards — earn by solving, spend on hints">
                         <span class="shards-icon">&#9670;</span>
                         <span id="shardsValue">0</span>
                     </div>
@@ -151,27 +151,27 @@
                 <div class="game-stats">
                     <div class="stat-item">
                         <div class="stat-value" id="currentRound">1</div>
-                        <div>Round</div>
+                        <div data-i18n="round">Round</div>
                     </div>
                     <div class="stat-item">
                         <div class="stat-value" id="correctGuesses">0</div>
-                        <div>Correct</div>
+                        <div data-i18n="correct">Correct</div>
                     </div>
                     <div class="stat-item">
                         <div class="stat-value" id="totalAttempts">0</div>
-                        <div>Attempts</div>
+                        <div data-i18n="attempts">Attempts</div>
                     </div>
                     <div class="stat-item">
                         <div class="stat-value" id="streakValue">0</div>
-                        <div>Streak</div>
+                        <div data-i18n="streak">Streak</div>
                     </div>
                 </div>
 
-                <div class="decode-label">Decode this scrambled number sequence:</div>
-                <div class="challenge-display" id="challengeNumbers">Loading<span class="loading-dots">...</span></div>
+                <div class="decode-label" data-i18n="decodeSequence">Decode this scrambled number sequence:</div>
+                <div class="challenge-display" id="challengeNumbers"><span data-i18n="loading">Loading</span><span class="loading-dots">...</span></div>
 
                 <div class="hint-section">
-                    <div class="hint-text">Hints:</div>
+                    <div class="hint-text" data-i18n="hints">Hints:</div>
                     <div class="word-length-hint" id="wordLengthHint">Word length: ? letters</div>
                     <div class="difficulty-hint" id="difficultyHint">Difficulty: —</div>
                     <div class="digit-progress" id="digitProgress" hidden></div>
@@ -189,7 +189,7 @@
             </div>
 
             <div class="alphabet-reference" id="alphabetReference">
-                <strong>Reference Guide:</strong>
+                <strong data-i18n="referenceGuide">Reference Guide:</strong>
                 <div class="alphabet-grid" id="alphabetGrid">
                     <!-- Populated by game.js from A=1 to Z=26 -->
                 </div>
@@ -197,24 +197,24 @@
             </div>
             <div class="game-col game-col-right">
             <div class="input-group">
-                <label for="letterContainer">Enter your guess (one letter per box):</label>
+                <label for="letterContainer" data-i18n="enterGuess">Enter your guess (one letter per box):</label>
                 <div class="letter-input-container" id="letterContainer">
                     <!-- Dynamic letter boxes are created here by game.js -->
                 </div>
             </div>
 
             <div class="game-controls">
-                <button class="convert-btn" id="submitBtn">Submit Guess</button>
-                <button class="convert-btn" id="nextWordBtn" hidden>Next Word ➜</button>
+                <button class="convert-btn" id="submitBtn" data-i18n="submitGuess">Submit Guess</button>
+                <button class="convert-btn" id="nextWordBtn" data-i18n="nextWord" hidden>Next Word ➜</button>
                 <div class="secondary-controls">
-                    <button class="hint-btn" id="hintBtn">Hint (<span id="hintCost">15</span>&#9670;)</button>
-                    <button class="clear-btn" id="clearBtn">Clear</button>
-                    <button class="reset-btn" id="newGameBtn">New Game</button>
+                    <button class="hint-btn" id="hintBtn"><span data-i18n="hint">Hint</span> (<span id="hintCost">15</span>&#9670;)</button>
+                    <button class="clear-btn" id="clearBtn" data-i18n="clear">Clear</button>
+                    <button class="reset-btn" id="newGameBtn" data-i18n="newGame">New Game</button>
                 </div>
             </div>
 
             <div class="result empty" id="result" role="status">
-                <div class="result-text" id="resultText">Make your guess to see the result!</div>
+                <div class="result-text" id="resultText" data-i18n="makeGuess">Make your guess to see the result!</div>
             </div>
 
             <div class="validity-indicator checking" id="validityIndicator" style="display: none;">
@@ -224,9 +224,9 @@
             <details class="scribble-area" open>
                 <summary class="scribble-summary"><span data-i18n="scribbleHeader">&#128221; Scribble Area - Draft your solution</span></summary>
                 <div class="scribble-header">
-                    <button class="scribble-btn" id="clearCanvasBtn">Clear</button>
+                    <button class="scribble-btn" id="clearCanvasBtn" data-i18n="clearCanvas">Clear</button>
                 </div>
-                <textarea class="scribble-pad" id="scribblePad" spellcheck="false" autocomplete="off"
+                <textarea class="scribble-pad" id="scribblePad" data-i18n-placeholder="scribblePlaceholder" spellcheck="false" autocomplete="off"
                     placeholder="Type your notes here, e.g. 3 1 11 5 = C A K E"></textarea>
             </details>
             </div>
@@ -235,10 +235,10 @@
 
         <div class="sidebar">
             <div class="session-card">
-                <div class="session-card-title">This Session</div>
-                <div class="session-row"><span>Best round</span><span id="bestRoundValue">1</span></div>
-                <div class="session-row"><span>Total correct</span><span id="lifetimeCorrectValue">0</span></div>
-                <div class="session-row"><span>Achievements</span><span id="achievementsCountValue">0/0</span></div>
+                <div class="session-card-title" data-i18n="thisSession">This Session</div>
+                <div class="session-row"><span data-i18n="bestRound">Best round</span><span id="bestRoundValue">1</span></div>
+                <div class="session-row"><span data-i18n="totalCorrect">Total correct</span><span id="lifetimeCorrectValue">0</span></div>
+                <div class="session-row"><span data-i18n="achievements">Achievements</span><span id="achievementsCountValue">0/0</span></div>
             </div>
         </div>
     </div>
@@ -247,8 +247,8 @@
     <div class="modal-overlay" id="rulesModal" hidden>
         <div class="modal">
             <div class="modal-header">
-                <h2 id="rulesModalTitle">How to Play</h2>
-                <button class="modal-close" data-close-modal="rulesModal" aria-label="Close">&times;</button>
+                <h2 id="rulesModalTitle" data-i18n="howToPlay">How to Play</h2>
+                <button class="modal-close" data-close-modal="rulesModal" aria-label="Close" data-i18n-label="close">&times;</button>
             </div>
             <div class="modal-body tutorial" id="tutorial">
                 <div class="tut-progress">
@@ -299,8 +299,8 @@
     <div class="modal-overlay" id="storeModal" hidden>
         <div class="modal">
             <div class="modal-header">
-                <h2>Store <span class="sandbox-badge">Sandbox — simulated purchases</span></h2>
-                <button class="modal-close" data-close-modal="storeModal">&times;</button>
+                <h2><span data-i18n="store">Store</span> <span class="sandbox-badge" data-i18n="sandboxBadge">Sandbox — simulated purchases</span></h2>
+                <button class="modal-close" data-close-modal="storeModal" aria-label="Close" data-i18n-label="close">&times;</button>
             </div>
             <div class="modal-body" id="storeItems"><!-- Populated by game.js --></div>
         </div>
@@ -310,8 +310,8 @@
     <div class="modal-overlay" id="achievementsModal" hidden>
         <div class="modal">
             <div class="modal-header">
-                <h2>Achievements</h2>
-                <button class="modal-close" data-close-modal="achievementsModal">&times;</button>
+                <h2 data-i18n="achievements">Achievements</h2>
+                <button class="modal-close" data-close-modal="achievementsModal" aria-label="Close" data-i18n-label="close">&times;</button>
             </div>
             <div class="modal-body" id="achievementsList"><!-- Populated by game.js --></div>
         </div>
@@ -322,7 +322,7 @@
         <div class="modal daily-modal" role="dialog" aria-modal="true" aria-labelledby="dailyResultTitle">
             <div class="modal-header">
                 <h2 id="dailyResultTitle"></h2>
-                <button class="modal-close" data-close-modal="dailyResultModal" aria-label="Close">&times;</button>
+                <button class="modal-close" data-close-modal="dailyResultModal" aria-label="Close" data-i18n-label="close">&times;</button>
             </div>
             <div class="modal-body">
                 <div id="dailyResultBody"></div>
@@ -335,26 +335,26 @@
     <div class="modal-overlay" id="settingsModal" hidden>
         <div class="modal">
             <div class="modal-header">
-                <h2>Settings</h2>
-                <button class="modal-close" data-close-modal="settingsModal">&times;</button>
+                <h2 data-i18n="settings">Settings</h2>
+                <button class="modal-close" data-close-modal="settingsModal" aria-label="Close" data-i18n-label="close">&times;</button>
             </div>
             <div class="modal-body">
                 <div class="settings-row">
-                    <span id="settingsLanguageLabel">Language</span>
+                    <span id="settingsLanguageLabel" data-i18n="language">Language</span>
                     <select id="languageSelect">
                         <option value="en">English</option>
                         <option value="fr">Français</option>
                     </select>
                 </div>
                 <div class="settings-row">
-                    <span id="settingsThemeLabel">Theme</span>
+                    <span id="settingsThemeLabel" data-i18n="theme">Theme</span>
                     <select id="themeSelect">
-                        <option value="light">Light</option>
-                        <option value="dark">Dark</option>
+                        <option value="light" data-i18n="light">Light</option>
+                        <option value="dark" data-i18n="dark">Dark</option>
                     </select>
                 </div>
                 <label class="settings-row">
-                    <span id="soundEffectsLabel">Sound effects</span>
+                    <span id="soundEffectsLabel" data-i18n="soundEffects">Sound effects</span>
                     <input type="checkbox" id="audioToggleCheckbox" checked>
                 </label>
                 <label class="settings-row" id="hapticsRow">
@@ -362,27 +362,27 @@
                     <input type="checkbox" id="hapticsToggle" checked>
                 </label>
                 <div class="settings-row">
-                    <span id="inkThemeLabel">Ink theme</span>
+                    <span id="inkThemeLabel" data-i18n="inkTheme">Ink theme</span>
                     <select id="inkThemeSelect">
-                        <option value="default" id="themeDefault">Default (Purple)</option>
-                        <option value="neon" id="themeNeon">Neon Green</option>
-                        <option value="gold" id="themeGold">Gold</option>
+                        <option value="default" id="themeDefault" data-i18n="defaultPurple">Default (Purple)</option>
+                        <option value="neon" id="themeNeon" data-i18n="neonGreen">Neon Green</option>
+                        <option value="gold" id="themeGold" data-i18n="gold">Gold</option>
                     </select>
                 </div>
                 <div class="settings-row">
-                    <span id="adsLabel">Ads</span>
+                    <span id="adsLabel" data-i18n="ads">Ads</span>
                     <span id="adsStatusLabel">Enabled</span>
                 </div>
                 <label class="settings-row">
-                    <span id="cloudSaveLabel">Cloud Save</span>
+                    <span id="cloudSaveLabel" data-i18n="cloudSave">Cloud Save</span>
                     <input type="checkbox" id="cloudSaveToggle">
                 </label>
                 <div class="settings-row">
-                    <span id="appVersionLabel">App version</span>
+                    <span id="appVersionLabel" data-i18n="appVersion">App version</span>
                     <span id="appVersionValue">1.0.0 (web)</span>
                 </div>
-                <button class="reset-btn" id="resetProgressBtn" style="width:100%; margin-top:15px;">Reset All Progress</button>
-                <a href="privacy.html" class="footer-link" style="display:block; text-align:center; margin-top:15px;">Privacy Policy</a>
+                <button class="reset-btn" id="resetProgressBtn" data-i18n="resetProgress" style="width:100%; margin-top:15px;">Reset All Progress</button>
+                <a href="privacy.html" data-i18n="privacyPolicy" class="footer-link" style="display:block; text-align:center; margin-top:15px;">Privacy Policy</a>
             </div>
         </div>
     </div>
@@ -391,18 +391,18 @@
     <div class="modal-overlay" id="aboutModal" hidden>
         <div class="modal">
             <div class="modal-header">
-                <h2>About CodeBreaker</h2>
-                <button class="modal-close" data-close-modal="aboutModal">&times;</button>
+                <h2 data-i18n="about">About CodeBreaker</h2>
+                <button class="modal-close" data-close-modal="aboutModal" aria-label="Close" data-i18n-label="close">&times;</button>
             </div>
             <div class="modal-body">
-                <p>CodeBreaker — crack scrambled A=1..Z=26 number ciphers to reveal hidden words.</p>
-                <p>Version <span id="aboutVersionLabel">1.0.0</span></p>
+                <p data-i18n="aboutText">CodeBreaker — crack scrambled A=1..Z=26 number ciphers to reveal hidden words.</p>
+                <p><span data-i18n="version">Version</span> <span id="aboutVersionLabel">1.0.0</span></p>
             </div>
         </div>
     </div>
 
     <footer class="app-footer">
-        <a href="privacy.html">Privacy Policy</a>
+        <a href="privacy.html" data-i18n="privacyPolicy">Privacy Policy</a>
         <span class="footer-sep">&middot;</span>
         <span id="footerVersion">v1.0.0</span>
     </footer>
@@ -411,7 +411,7 @@
     <div class="loading-overlay" id="loadingOverlay">
         <div class="loading-box">
             <div class="loading-spinner"></div>
-            <div id="loadingText">Loading word database<span class="loading-dots">...</span></div>
+            <div id="loadingText"><span data-i18n="loadingWords">Loading word database</span><span class="loading-dots">...</span></div>
         </div>
     </div>
 

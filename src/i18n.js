@@ -128,7 +128,6 @@
       incorrectGuess: 'Not quite. Try again!',
       notAWord: 'Not a valid word. Try again!',
       hintRevealed: 'Letter revealed!',
-      notEnoughShards: 'Not enough Shards!',
       newGameStarted: 'New game started!',
       progressReset: 'Progress reset!',
       gameWon: 'You solved it!',
@@ -139,18 +138,6 @@
       oneAttemptLeft: '1 attempt left.',
       outOfAttempts: 'Out of attempts.',
       alreadyTried: 'You already tried that word.',
-      purchasedSandbox: 'Purchased: ',
-
-      // Achievements
-      firstWord: 'First Word',
-      tenWords: 'First 10',
-      fiftyWords: 'Milestone 50',
-      streakFive: 'On Fire',
-      streakTen: 'Unstoppable',
-      perfectRound: 'Perfect',
-      multiInterpretation: 'Decoder',
-      noHints: 'No Hints Used',
-      master: 'Master',
 
       // Menu
       selectLanguage: 'Select Language',
@@ -206,17 +193,68 @@
 
       // Footer
       footerVersion: 'v1.0.0',
+
+      close: 'Close',
+      loadingWords: 'Loading word database',
+      loadingDaily: 'Loading Daily Challenge',
+      loadFailed: 'Failed to load: {error}',
+      fillAllBoxes: 'Please fill in all letter boxes!',
+      lettersOnly: 'Please enter only letters!',
+      hintTooExpensive: 'Not enough shards — hints cost {cost}◆',
+      noEmptyBoxes: 'No empty boxes left to hint',
+      sumTitleOne: 'Value of the first letter',
+      sumTitle: 'Sum of the first {n} letters\' values',
+      owned: 'Owned',
+      purchased: 'Purchased: {item} (sandbox)',
+      achievementUnlocked: 'Achievement unlocked: {name}',
+      resetConfirm: 'Reset ALL progress? This clears shards, achievements, and stats. This cannot be undone.',
+      cloudEnabled: 'Cloud save enabled!',
+      cloudFailed: 'Cloud save failed. Try again later.',
+      adsEnabled: 'Enabled',
+      adsDisabled: 'Disabled (ad-free)',
+      ach_first_blood_name: 'First Crack',
+      ach_first_blood_desc: 'Solve your first code.',
+      ach_ten_correct_name: 'Code Adept',
+      ach_ten_correct_desc: 'Solve 10 codes.',
+      ach_fifty_correct_name: 'Code Veteran',
+      ach_fifty_correct_desc: 'Solve 50 codes.',
+      ach_century_name: 'Century Breaker',
+      ach_century_desc: 'Solve 100 codes.',
+      ach_streak_5_name: 'On a Roll',
+      ach_streak_5_desc: '5 correct in a row.',
+      ach_streak_10_name: 'Unstoppable',
+      ach_streak_10_desc: '10 correct in a row.',
+      ach_quick_thinker_name: 'Quick Thinker',
+      ach_quick_thinker_desc: 'Solve a code in under 10 seconds.',
+      ach_ambiguity_master_name: 'Ambiguity Master',
+      ach_ambiguity_master_desc: 'Solve a code that had multiple valid interpretations.',
+      ach_grandmaster_name: 'Grandmaster',
+      ach_grandmaster_desc: 'Reach round 16 (11-letter words).',
+      item_ad_free_name: 'Remove Ads',
+      item_ad_free_desc: 'Disable ads permanently on this device.',
+      item_shards_small_name: 'Small Shard Pouch',
+      item_shards_small_desc: '+200 Shards',
+      item_shards_large_name: 'Large Shard Chest',
+      item_shards_large_desc: '+1200 Shards',
+      item_hint_pack_name: 'Hint Pack',
+      item_hint_pack_desc: 'Instantly grants 150 Shards (~{n} hints).',
+      item_cosmetic_neon_name: 'Neon Ink Theme',
+      item_cosmetic_neon_desc: 'Neon green ink & accents.',
+      item_cosmetic_gold_name: 'Gold Ink Theme',
+      item_cosmetic_gold_desc: 'Gold ink & accents.',
+      item_season_pass_name: 'Season Pass (Monthly)',
+      item_season_pass_desc: 'Exclusive gold theme + supports development. Simulated — no recurring billing is wired up.',
     },
     fr: {
       // Page title and subtitle
       pageTitle: 'CodeBreaker - Jeu de puzzle de mots',
       title: 'CodeBreaker',
-      subtitle: 'Décode la séquence de nombres pour révéler le mot caché',
+      subtitle: 'Décodez la séquence de nombres pour révéler le mot caché',
 
       // Top bar
       shardsPillTitle: 'Fragments — gagnez en résolvant, dépensez pour des indices',
       rulesBtn: 'Comment jouer',
-      audioToggleBtn: 'Activer le son',
+      audioToggleBtn: 'Activer/couper le son',
       alphabetToggleBtn: 'Afficher/masquer le tableau des lettres (A=1 … Z=26)',
       playDaily: 'Jouer au défi du jour',
       dailyWord: 'Mot du jour',
@@ -234,18 +272,18 @@
 
       // Game stats
       round: 'Manche',
-      correct: 'Correct',
+      correct: 'Réussis',
       attempts: 'Tentatives',
       streak: 'Série',
 
       // Game challenge
-      decodeSequence: 'Décode cette séquence de nombres brouillée:',
+      decodeSequence: 'Décodez cette séquence de nombres mélangés :',
       loading: 'Chargement',
 
       // Hints
-      hints: 'Indices:',
-      wordLength: 'Longueur du mot: ? lettres',
-      difficulty: 'Difficulté: —',
+      hints: 'Indices :',
+      wordLength: 'Longueur du mot : ? lettres',
+      difficulty: 'Difficulté : —',
 
       // Scribble area
       scribbleHeader: '✏️ Zone de brouillon - Préparez votre solution',
@@ -259,7 +297,7 @@
       ambiguityWarning: '⚠️ Plusieurs interprétations possibles! Voici comment les chiffres pourraient être analysés:',
 
       // Input
-      enterGuess: 'Entrez votre réponse (une lettre par case):',
+      enterGuess: 'Entrez votre réponse (une lettre par case) :',
 
       // Controls
       submitGuess: 'Soumettre',
@@ -269,15 +307,15 @@
       clear: 'Effacer',
 
       // Result
-      makeGuess: 'Faites une supposition pour voir le résultat!',
+      makeGuess: 'Proposez un mot pour voir le résultat !',
       checking: 'Vérification de votre réponse',
 
       // Sidebar
       thisSession: 'Cette session',
       bestRound: 'Meilleure manche',
-      totalCorrect: 'Total correct',
+      totalCorrect: 'Total réussis',
       achievements: 'Réalisations',
-      referenceGuide: 'Guide de référence:',
+      referenceGuide: 'Guide de référence :',
 
       // How to Play modal
       howToPlay: 'Comment jouer',
@@ -306,7 +344,7 @@
       settings: 'Paramètres',
       soundEffects: 'Effets sonores',
       inkTheme: 'Thème d\'encre',
-      defaultPurple: 'Défaut (Violet)',
+      defaultPurple: 'Par défaut (violet)',
       neonGreen: 'Vert néon',
       gold: 'Or',
       ads: 'Publicités',
@@ -326,33 +364,20 @@
       version: 'Version',
 
       // Toast and notifications
-      correctGuess: 'Correct!',
-      incorrectGuess: 'Pas tout à fait. Réessayez!',
-      notAWord: 'Pas un mot valide. Réessayez!',
+      correctGuess: 'Correct !',
+      incorrectGuess: 'Pas tout à fait. Réessayez !',
+      notAWord: 'Ce mot n’existe pas. Réessayez !',
       hintRevealed: 'Lettre révélée!',
-      notEnoughShards: 'Pas assez de fragments!',
       newGameStarted: 'Nouvelle partie commencée!',
       progressReset: 'Progression réinitialisée!',
       gameWon: 'Vous l\'avez résolu!',
       solveTime: 's',
       shardsEarned: 'Fragments gagnés',
-      wordWas: 'Le mot était:',
+      wordWas: 'Le mot était :',
       attemptsLeft: '{n} essais restants.',
       oneAttemptLeft: '1 essai restant.',
       outOfAttempts: 'Plus d’essais.',
       alreadyTried: 'Vous avez déjà essayé ce mot.',
-      purchasedSandbox: 'Acheté: ',
-
-      // Achievements
-      firstWord: 'Premier mot',
-      tenWords: 'Premiers 10',
-      fiftyWords: 'Jalon 50',
-      streakFive: 'En feu',
-      streakTen: 'Inarrêtable',
-      perfectRound: 'Parfait',
-      multiInterpretation: 'Décodeur',
-      noHints: 'Aucun indice utilisé',
-      master: 'Maître',
 
       // Menu
       selectLanguage: 'Sélectionnez la langue',
@@ -365,7 +390,7 @@
       tut3Title: 'Séparez à nouveau les chiffres',
       tut3Text: 'Touchez entre deux chiffres pour les joindre ou les couper. Trouvez un découpage où chaque morceau est une lettre de 1 à 26.',
       tut4Title: 'Utilisez les totaux cumulés',
-      tut4Text: "De petits badges indiquent le total des lettres jusque-là. Touchez une case pour voir son total. Bloqué ? Dépensez des ◆ éclats pour un indice. Vous avez 3 essais par énigme ; les mots inexistants ne comptent pas.",
+      tut4Text: "De petits badges indiquent le total des lettres jusque-là. Touchez une case pour voir son total. Bloqué ? Dépensez des ◆ fragments pour un indice. Vous avez 3 essais par énigme ; les mots inexistants ne comptent pas.",
       tutShuffle: 'Mélanger',
       tutBack: 'Retour',
       tutNext: 'Suivant',
@@ -408,6 +433,57 @@
 
       // Footer
       footerVersion: 'v1.0.0',
+
+      close: 'Fermer',
+      loadingWords: 'Chargement du dictionnaire',
+      loadingDaily: 'Chargement du défi du jour',
+      loadFailed: 'Échec du chargement : {error}',
+      fillAllBoxes: 'Remplissez toutes les cases !',
+      lettersOnly: 'Saisissez uniquement des lettres !',
+      hintTooExpensive: 'Pas assez de fragments — un indice coûte {cost}◆',
+      noEmptyBoxes: 'Plus aucune case vide à révéler',
+      sumTitleOne: 'Valeur de la première lettre',
+      sumTitle: 'Somme des valeurs des {n} premières lettres',
+      owned: 'Acheté',
+      purchased: 'Acheté : {item} (simulation)',
+      achievementUnlocked: 'Réalisation débloquée : {name}',
+      resetConfirm: 'Réinitialiser TOUTE la progression ? Les fragments, les réalisations et les statistiques seront effacés. Cette action est irréversible.',
+      cloudEnabled: 'Sauvegarde cloud activée !',
+      cloudFailed: 'Échec de la sauvegarde cloud. Réessayez plus tard.',
+      adsEnabled: 'Activées',
+      adsDisabled: 'Désactivées (sans publicité)',
+      ach_first_blood_name: 'Premier déchiffrage',
+      ach_first_blood_desc: 'Résolvez votre premier code.',
+      ach_ten_correct_name: 'Adepte du code',
+      ach_ten_correct_desc: 'Résolvez 10 codes.',
+      ach_fifty_correct_name: 'Vétéran du code',
+      ach_fifty_correct_desc: 'Résolvez 50 codes.',
+      ach_century_name: 'Centurion',
+      ach_century_desc: 'Résolvez 100 codes.',
+      ach_streak_5_name: 'Sur la lancée',
+      ach_streak_5_desc: '5 bonnes réponses d’affilée.',
+      ach_streak_10_name: 'Inarrêtable',
+      ach_streak_10_desc: '10 bonnes réponses d’affilée.',
+      ach_quick_thinker_name: 'Esprit vif',
+      ach_quick_thinker_desc: 'Résolvez un code en moins de 10 secondes.',
+      ach_ambiguity_master_name: 'As de l’ambiguïté',
+      ach_ambiguity_master_desc: 'Résolvez un code qui avait plusieurs interprétations valables.',
+      ach_grandmaster_name: 'Grand maître',
+      ach_grandmaster_desc: 'Atteignez la manche 16 (mots de 11 lettres).',
+      item_ad_free_name: 'Supprimer les publicités',
+      item_ad_free_desc: 'Désactive définitivement les publicités sur cet appareil.',
+      item_shards_small_name: 'Petite bourse de fragments',
+      item_shards_small_desc: '+200 fragments',
+      item_shards_large_name: 'Grand coffre de fragments',
+      item_shards_large_desc: '+1200 fragments',
+      item_hint_pack_name: 'Lot d’indices',
+      item_hint_pack_desc: 'Donne immédiatement 150 fragments (environ {n} indices).',
+      item_cosmetic_neon_name: 'Thème d’encre néon',
+      item_cosmetic_neon_desc: 'Encre et touches vert néon.',
+      item_cosmetic_gold_name: 'Thème d’encre or',
+      item_cosmetic_gold_desc: 'Encre et touches dorées.',
+      item_season_pass_name: 'Passe saisonnier (mensuel)',
+      item_season_pass_desc: 'Thème or exclusif et soutien au développement. Simulation : aucun abonnement n’est facturé.',
     }
   };
 
@@ -418,8 +494,9 @@
       this.applyTheme();
     }
 
-    t(key) {
-      return translations[this.currentLanguage][key] || translations['en'][key] || key;
+    t(key, vars) {
+      const text = translations[this.currentLanguage][key] || translations['en'][key] || key;
+      return vars ? text.replace(/\{(\w+)\}/g, (match, name) => (name in vars ? vars[name] : match)) : text;
     }
 
     setLanguage(lang) {

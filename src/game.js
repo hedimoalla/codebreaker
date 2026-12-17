@@ -76,7 +76,7 @@
     if (!answer || guess.length !== answer.length) return false;
     const sorted = (w) => w.split('').sort().join('');
     if (sorted(guess) !== sorted(answer)) return false;
-    if (!WORDSDB.isValidWord(guess)) return false;
+    if (!WORDSDB.isValidWord(guess, state.run.lang)) return false;
     const numbers = wordToNumbers(guess);
     let sum = 0;
     for (let i = 0; i < numbers.length; i++) {
@@ -235,13 +235,13 @@
   //   - iOS/Android: a Capacitor IAP plugin (StoreKit / Play Billing) that
   //     validates the receipt server-side before granting entitlements.
   const MONETIZATION_CATALOG = [
-    { id: 'ad_free', type: 'ad-free', name: 'Remove Ads', desc: 'Disable ads permanently on this device.', price: '$2.99', consumable: false, grantsAdsFree: true },
-    { id: 'shards_small', type: 'currency', name: 'Small Shard Pouch', desc: '+200 Shards', price: '$0.99', consumable: true, grantsShards: 200 },
-    { id: 'shards_large', type: 'currency', name: 'Large Shard Chest', desc: '+1200 Shards', price: '$4.99', consumable: true, grantsShards: 1200 },
-    { id: 'hint_pack', type: 'hint-pack', name: 'Hint Pack', desc: `Instantly grants 150 Shards (~${Math.floor(150 / CONFIG.hintCostShards)} hints).`, price: '$1.99', consumable: true, grantsShards: 150 },
-    { id: 'cosmetic_neon', type: 'cosmetics', name: 'Neon Ink Theme', desc: 'Neon green ink & accents.', price: '$0.99', consumable: false, grantsTheme: 'neon' },
-    { id: 'cosmetic_gold', type: 'cosmetics', name: 'Gold Ink Theme', desc: 'Gold ink & accents.', price: '$0.99', consumable: false, grantsTheme: 'gold' },
-    { id: 'season_pass', type: 'season-pass', name: 'Season Pass (Monthly)', desc: 'Exclusive gold theme + supports development. Simulated — no recurring billing is wired up.', price: '$9.99/mo', consumable: false, grantsTheme: 'gold' }
+    { id: 'ad_free', type: 'ad-free', price: '$2.99', consumable: false, grantsAdsFree: true },
+    { id: 'shards_small', type: 'currency', price: '$0.99', consumable: true, grantsShards: 200 },
+    { id: 'shards_large', type: 'currency', price: '$4.99', consumable: true, grantsShards: 1200 },
+    { id: 'hint_pack', type: 'hint-pack', price: '$1.99', consumable: true, grantsShards: 150 },
+    { id: 'cosmetic_neon', type: 'cosmetics', price: '$0.99', consumable: false, grantsTheme: 'neon' },
+    { id: 'cosmetic_gold', type: 'cosmetics', price: '$0.99', consumable: false, grantsTheme: 'gold' },
+    { id: 'season_pass', type: 'season-pass', price: '$9.99/mo', consumable: false, grantsTheme: 'gold' }
   ];
 
   const AdManager = {
@@ -255,15 +255,15 @@
   };
 
   const ACHIEVEMENTS = [
-    { id: 'first_blood', icon: '\u{1F3AF}', name: 'First Crack', desc: 'Solve your first code.', check: (p) => p.correctGuesses >= 1 },
-    { id: 'ten_correct', icon: '\u{1F51F}', name: 'Code Adept', desc: 'Solve 10 codes.', check: (p) => p.correctGuesses >= 10 },
-    { id: 'fifty_correct', icon: '\u{1F3C5}', name: 'Code Veteran', desc: 'Solve 50 codes.', check: (p) => p.correctGuesses >= 50 },
-    { id: 'century', icon: '\u{1F4AF}', name: 'Century Breaker', desc: 'Solve 100 codes.', check: (p) => p.correctGuesses >= 100 },
-    { id: 'streak_5', icon: '\u{1F525}', name: 'On a Roll', desc: '5 correct in a row.', check: (p) => p.bestStreak >= 5 },
-    { id: 'streak_10', icon: '⚡', name: 'Unstoppable', desc: '10 correct in a row.', check: (p) => p.bestStreak >= 10 },
-    { id: 'quick_thinker', icon: '\u{1F9E0}', name: 'Quick Thinker', desc: 'Solve a code in under 10 seconds.', check: (p) => p.fastestSolveMs != null && p.fastestSolveMs < CONFIG.quickThinkerMs },
-    { id: 'ambiguity_master', icon: '\u{1F9E9}', name: 'Ambiguity Master', desc: 'Solve a code that had multiple valid interpretations.', check: (p) => p.solvedAmbiguousCount >= 1 },
-    { id: 'grandmaster', icon: '\u{1F451}', name: 'Grandmaster', desc: 'Reach round 16 (11-letter words).', check: (p) => p.bestRound >= 16 }
+    { id: 'first_blood', icon: '\u{1F3AF}', check: (p) => p.correctGuesses >= 1 },
+    { id: 'ten_correct', icon: '\u{1F51F}', check: (p) => p.correctGuesses >= 10 },
+    { id: 'fifty_correct', icon: '\u{1F3C5}', check: (p) => p.correctGuesses >= 50 },
+    { id: 'century', icon: '\u{1F4AF}', check: (p) => p.correctGuesses >= 100 },
+    { id: 'streak_5', icon: '\u{1F525}', check: (p) => p.bestStreak >= 5 },
+    { id: 'streak_10', icon: '⚡', check: (p) => p.bestStreak >= 10 },
+    { id: 'quick_thinker', icon: '\u{1F9E0}', check: (p) => p.fastestSolveMs != null && p.fastestSolveMs < CONFIG.quickThinkerMs },
+    { id: 'ambiguity_master', icon: '\u{1F9E9}', check: (p) => p.solvedAmbiguousCount >= 1 },
+    { id: 'grandmaster', icon: '\u{1F451}', check: (p) => p.bestRound >= 16 }
   ];
 
   function checkAchievements(profile) {
@@ -314,7 +314,7 @@
       'bestRoundValue', 'lifetimeCorrectValue', 'achievementsCountValue', 'alphabetGrid',
       'storeModal', 'storeItems', 'achievementsModal', 'achievementsList',
       'settingsModal', 'audioToggleCheckbox', 'hapticsToggle', 'hapticsRow', 'skipToPuzzle', 'inkThemeSelect', 'adsStatusLabel', 'cloudSaveToggle',
-      'appVersionLabel', 'aboutVersionLabel', 'aboutModal', 'resetProgressBtn',
+      'appVersionValue', 'aboutVersionLabel', 'aboutModal', 'resetProgressBtn',
       'toast', 'loadingOverlay', 'loadingText', 'footerVersion',
       'languageSelect', 'themeSelect',
       'enLangBtn', 'frLangBtn',
@@ -397,7 +397,7 @@
       if (checkpoints.has(i)) {
         state.run.checkpointSums[i] = cumulative;
         sumDisplay.textContent = String(cumulative);
-        sumDisplay.title = `Sum of the first ${i + 1} letters' values`;
+        sumDisplay.title = i === 0 ? i18nTiles.t('sumTitleOne') : i18nTiles.t('sumTitle', { n: i + 1 });
       } else {
         sumDisplay.style.visibility = 'hidden';
       }
@@ -588,13 +588,13 @@
     if (!state.run.isActive) return;
     const cost = CONFIG.hintCostShards;
     if (state.profile.shards < cost) {
-      showToast(`Not enough shards — hints cost ${cost}◆`);
+      showToast(window.I18n.t('hintTooExpensive', { cost }));
       return;
     }
     const boxes = Array.from(state.dom.letterContainer.querySelectorAll('.letter-box'));
     const emptyBox = boxes.find((b) => !b.value);
     if (!emptyBox) {
-      showToast('No empty boxes left to hint');
+      showToast(window.I18n.t('noEmptyBoxes'));
       return;
     }
     const index = Number(emptyBox.dataset.index);
@@ -623,6 +623,7 @@
   function startNewRound() {
     showSubmitButton();
     resetRoundUi();
+    state.run.lang = window.I18n.getLanguage();
     const tier = CONSTANTS.tierFor(state.difficulty, state.run.round);
     state.run.currentWord = WORDSDB.randomWordForTier(tier);
     const numbers = wordToNumbers(state.run.currentWord);
@@ -636,12 +637,8 @@
     state.run.roundIsAmbiguous = ambiguousMatches.length > 1;
     renderAmbiguity(ambiguousMatches);
 
-    const i18n = window.I18n;
     state.dom.challengeNumbers.textContent = state.run.scrambledSequence;
-    const wordLengthKey = i18n.t('wordLength');
-    state.dom.wordLengthHint.textContent = wordLengthKey.replace('?', state.run.currentWord.length);
-    const roundKey = i18n.t('round');
-    state.dom.difficultyHint.textContent = `${i18n.t('difficulty').replace('—', i18n.t(state.difficulty))} (${roundKey} ${state.run.round})`;
+    renderRoundHints();
     state.dom.currentRound.textContent = String(state.run.round);
     state.dom.streakValue.textContent = String(state.run.streak);
 
@@ -652,6 +649,15 @@
     state.dom.validityIndicator.style.display = 'none';
 
     ANALYTICS.track('round_start', { round: state.run.round, wordLength: state.run.currentWord.length, ambiguous: state.run.roundIsAmbiguous });
+  }
+
+  function renderRoundHints() {
+    if (!state.run.currentWord) return;
+    const i18n = window.I18n;
+    state.dom.wordLengthHint.textContent = i18n.t('wordLength').replace('?', state.run.currentWord.length);
+    state.dom.difficultyHint.textContent = state.mode === 'daily'
+      ? i18n.t('dailyChallenge')
+      : `${i18n.t('difficulty').replace('—', i18n.t(state.difficulty))} (${i18n.t('round')} ${state.run.round})`;
   }
 
   function renderAmbiguity(matches) {
@@ -703,10 +709,10 @@
     const guess = getGuessFromBoxes();
 
     if (!guess || guess.length !== state.run.currentWord.length) {
-      return showError('Please fill in all letter boxes!');
+      return showError(window.I18n.t('fillAllBoxes'));
     }
     if (!/^[A-Z]+$/.test(guess)) {
-      return showError('Please enter only letters!');
+      return showError(window.I18n.t('lettersOnly'));
     }
 
     state.run.attemptsThisRound += 1;
@@ -718,7 +724,7 @@
     const validityText = state.dom.validityText;
     indicator.style.display = 'block';
     indicator.className = 'validity-indicator checking';
-    validityText.innerHTML = 'Checking your guess<span class="loading-dots">...</span>';
+    validityText.innerHTML = `${window.I18n.t('checking')}<span class="loading-dots">...</span>`;
     setTileState('checking', { stagger: 70 });
 
     state.run.checking = true;
@@ -741,7 +747,7 @@
     const validityText = state.dom.validityText;
     const result = state.dom.result;
 
-    const isValidWordGuess = WORDSDB.isValidWord(guess);
+    const isValidWordGuess = WORDSDB.isValidWord(guess, state.run.lang);
     const isCorrect = guess === state.run.currentWord || isAcceptableAnagram(guess);
 
 
@@ -794,7 +800,7 @@
       showError(`${window.I18n.t('alreadyTried')} ${attemptsLeftText()}`);
       return;
     }
-    if (!WORDSDB.isValidWord(guess)) {
+    if (!WORDSDB.isValidWord(guess, run.dailyLang)) {
       run.checking = false;
       handleInvalidGuess(result, indicator, validityText);
       return;
@@ -1044,21 +1050,15 @@
   function updateUILanguage() {
     const i18n = window.I18n;
 
-    // Update all static labels
     document.documentElement.lang = i18n.getLanguage();
     document.title = i18n.t('pageTitle');
-    document.querySelectorAll('[data-i18n]').forEach((el) => {
-      el.textContent = i18n.t(el.dataset.i18n);
-    });
+    document.querySelectorAll('[data-i18n]').forEach((el) => { el.textContent = i18n.t(el.dataset.i18n); });
+    document.querySelectorAll('[data-i18n-title]').forEach((el) => { el.title = i18n.t(el.dataset.i18nTitle); });
+    document.querySelectorAll('[data-i18n-label]').forEach((el) => { el.setAttribute('aria-label', i18n.t(el.dataset.i18nLabel)); });
+    document.querySelectorAll('[data-i18n-placeholder]').forEach((el) => { el.placeholder = i18n.t(el.dataset.i18nPlaceholder); });
     renderDailyMenuState();
     state.dom.languageSelect.value = i18n.getLanguage();
     state.dom.themeSelect.value = i18n.getTheme();
-
-    // Update page title and subtitle
-    const h1 = document.querySelector('h1');
-    if (h1) h1.textContent = i18n.t('title');
-    const subtitle = document.querySelector('.subtitle');
-    if (subtitle) subtitle.textContent = i18n.t('subtitle');
 
     // Update button titles for tooltips (keep emoji, update titles only)
     state.dom.homeBtn.title = i18n.t('home');
@@ -1072,101 +1072,10 @@
     state.dom.settingsBtn.title = i18n.t('settings');
     document.querySelectorAll('.toolbar .icon-btn').forEach((btn) => btn.setAttribute('aria-label', btn.title));
 
-    // Update game stats labels
-    document.querySelectorAll('.stat-item').forEach((item, i) => {
-      const labels = [i18n.t('round'), i18n.t('correct'), i18n.t('attempts'), i18n.t('streak')];
-      const labelEl = item.querySelector('div:last-child');
-      if (labelEl && labels[i]) labelEl.textContent = labels[i];
-    });
-
-    // Update decode sequence label
-    const decodeLabel = document.querySelector('.game-info > div:nth-child(2)');
-    if (decodeLabel) decodeLabel.textContent = i18n.t('decodeSequence');
-
-    // Update hints section
-    const hintText = document.querySelector('.hint-section .hint-text');
-    if (hintText) hintText.textContent = i18n.t('hints');
-
-    // Update scribble area
-    const scribbleSpan = document.querySelector('.scribble-header > span');
-    if (scribbleSpan) scribbleSpan.textContent = i18n.t('scribbleHeader');
-    state.dom.scribblePad.placeholder = i18n.t('scribblePlaceholder');
-
-    const clearCanvasBtn = state.dom.clearCanvasBtn;
-    if (clearCanvasBtn) clearCanvasBtn.textContent = i18n.t('clearCanvas');
-
-    // Update input label
-    const inputLabel = document.querySelector('.input-group > label');
-    if (inputLabel) inputLabel.textContent = i18n.t('enterGuess');
-
-    // Update game control buttons
-    state.dom.submitBtn.textContent = i18n.t('submitGuess');
-    state.dom.nextWordBtn.textContent = i18n.t('nextWord');
-    state.dom.newGameBtn.textContent = i18n.t('newGame');
-    state.dom.clearBtn.textContent = i18n.t('clear');
-
-    // Update hint button
-    const hintCost = state.dom.hintCost.textContent;
-    state.dom.hintBtn.innerHTML = `${i18n.t('hint')} (<span id="hintCost">${hintCost}</span>◆)`;
-
-    // Sidebar labels
-    const thisSessionEl = document.querySelector('.session-card-title');
-    if (thisSessionEl) thisSessionEl.textContent = i18n.t('thisSession');
-
-    // Update session stats labels
-    document.querySelectorAll('.session-row').forEach((row) => {
-      const span = row.querySelector('span:first-child');
-      if (span) {
-        const text = span.textContent.trim();
-        if (text === 'Best round' || text === 'Meilleure manche') span.textContent = i18n.t('bestRound');
-        if (text === 'Total correct' || text === 'Total correct') span.textContent = i18n.t('totalCorrect');
-        if (text === 'Achievements' || text === 'Réalisations') span.textContent = i18n.t('achievements');
-      }
-    });
-
-    const refGuideEl = document.querySelector('.alphabet-reference strong');
-    if (refGuideEl) refGuideEl.textContent = i18n.t('referenceGuide');
-
-    // Update modal titles
-    document.querySelectorAll('.modal-header h2').forEach((el) => {
-      const modal = el.closest('.modal-overlay');
-      if (modal?.id === 'rulesModal') el.textContent = i18n.t('howToPlay');
-      if (modal?.id === 'storeModal') el.textContent = i18n.t('store');
-      if (modal?.id === 'achievementsModal') el.textContent = i18n.t('achievements');
-      if (modal?.id === 'settingsModal') el.textContent = i18n.t('settings');
-      if (modal?.id === 'aboutModal') el.textContent = i18n.t('about');
-    });
-
-    // Update settings modal labels
-    document.querySelectorAll('.settings-row').forEach((row) => {
-      const span = row.querySelector('span:first-child');
-      if (span) {
-        const text = span.textContent.trim();
-        if (text === 'Sound effects' || text === 'Effets sonores') span.textContent = i18n.t('soundEffects');
-        if (text === 'Ink theme' || text === 'Thème d\'encre') span.textContent = i18n.t('inkTheme');
-        if (text === 'Ads' || text === 'Publicités') span.textContent = i18n.t('ads');
-        if (text === 'Cloud Save' || text === 'Sauvegarde cloud') span.textContent = i18n.t('cloudSave');
-        if (text === 'App version' || text === 'Version de l\'application') span.textContent = i18n.t('appVersion');
-        if (text === 'Language' || text === 'Langue') span.textContent = i18n.t('language');
-        if (text === 'Theme' || text === 'Thème') span.textContent = i18n.t('theme');
-      }
-    });
-
-    // Update buttons
-    const resetBtn = state.dom.resetProgressBtn;
-    if (resetBtn) resetBtn.textContent = i18n.t('resetProgress');
-
-    // Update privacy policy links
-    document.querySelectorAll('.footer-link').forEach((link) => {
-      if (link.textContent.includes('Privacy') || link.textContent.includes('Politique')) {
-        link.textContent = i18n.t('privacyPolicy');
-      }
-    });
-
-    // Update menu translations
-    updateMenuTranslations();
-
-    // Re-render some parts that have dynamic text
+    // Text built in code
+    updateAdsStatusLabel();
+    renderRoundHints();
+    if (state.run.currentWord && state.dom.result.classList.contains('empty')) state.dom.resultText.textContent = promptText();
     renderAlphabetGrid();
   }
 
@@ -1190,10 +1099,10 @@
       row.className = 'store-item';
       row.innerHTML = `
         <div class="store-item-info">
-          <div class="store-item-name">${item.name}</div>
-          <div class="store-item-desc">${item.desc}</div>
+          <div class="store-item-name">${window.I18n.t(`item_${item.id}_name`)}</div>
+          <div class="store-item-desc">${window.I18n.t(`item_${item.id}_desc`, { n: Math.floor(150 / CONFIG.hintCostShards) })}</div>
         </div>
-        <button class="store-item-buy" ${owned ? 'disabled' : ''}>${owned ? 'Owned' : item.price}</button>
+        <button class="store-item-buy" ${owned ? 'disabled' : ''}>${owned ? window.I18n.t('owned') : item.price}</button>
       `;
       row.querySelector('.store-item-buy').addEventListener('click', () => purchase(item.id));
       container.appendChild(row);
@@ -1220,11 +1129,11 @@
     updateAdsStatusLabel();
     persistProfile();
     renderStore();
-    showToast(`Purchased: ${item.name} (sandbox)`);
+    showToast(window.I18n.t('purchased', { item: window.I18n.t(`item_${item.id}_name`) }));
   }
 
   function updateAdsStatusLabel() {
-    state.dom.adsStatusLabel.textContent = state.profile.settings.adsFree ? 'Disabled (ad-free)' : 'Enabled';
+    state.dom.adsStatusLabel.textContent = window.I18n.t(state.profile.settings.adsFree ? 'adsDisabled' : 'adsEnabled');
   }
 
   function renderAchievements() {
@@ -1237,8 +1146,8 @@
       row.innerHTML = `
         <div class="achievement-icon">${a.icon}</div>
         <div>
-          <div class="achievement-name">${a.name}</div>
-          <div class="achievement-desc">${a.desc}</div>
+          <div class="achievement-name">${window.I18n.t(`ach_${a.id}_name`)}</div>
+          <div class="achievement-desc">${window.I18n.t(`ach_${a.id}_desc`)}</div>
         </div>
       `;
       container.appendChild(row);
@@ -1249,7 +1158,7 @@
     unlocked.forEach((a, i) => {
       setTimeout(() => {
         AudioFX.achievement();
-        showToast(`\u{1F3C6} Achievement unlocked: ${a.name}`);
+        showToast(`\u{1F3C6} ${window.I18n.t('achievementUnlocked', { name: window.I18n.t(`ach_${a.id}_name`) })}`);
         ANALYTICS.track('achievement_unlocked', { id: a.id });
       }, i * 1400);
     });
@@ -1330,7 +1239,7 @@
   }
 
   async function resetAllProgress() {
-    const confirmed = window.confirm('Reset ALL progress? This clears shards, achievements, and stats. This cannot be undone.');
+    const confirmed = window.confirm(window.I18n.t('resetConfirm'));
     if (!confirmed) return;
     const { hasSeenRules: hadSeenRules, settings: { cloudSaveEnabled } } = state.profile;
     state.profile = defaultProfile();
@@ -1345,7 +1254,7 @@
     await Persistence.save(state.profile);
     startNewRound();
     closeModal('settingsModal');
-    showToast('Progress reset.');
+    showToast(window.I18n.t('progressReset'));
   }
 
   let cloudTimer = null;
@@ -1509,7 +1418,7 @@
     }
     hideMenu();
     state.dom.loadingOverlay.hidden = false;
-    state.dom.loadingText.textContent = window.I18n.t('loading') + ' Daily Challenge';
+    state.dom.loadingText.textContent = window.I18n.t('loadingDaily');
 
     try {
       const language = window.I18n.getLanguage();
@@ -1560,10 +1469,9 @@
     state.run.roundIsAmbiguous = ambiguousMatches.length > 1;
     renderAmbiguity(ambiguousMatches);
 
-    const i18n = window.I18n;
+    state.run.lang = state.run.dailyLang;
     state.dom.challengeNumbers.textContent = state.run.scrambledSequence;
-    state.dom.wordLengthHint.textContent = i18n.t('wordLength').replace('?', state.run.currentWord.length);
-    state.dom.difficultyHint.textContent = `Daily Challenge`;
+    renderRoundHints();
     state.dom.currentRound.textContent = '🎯';
     state.dom.streakValue.textContent = '—';
 
@@ -1582,31 +1490,6 @@
   /** The daily locks the hint button; give it back to the next round. */
   function resetRoundUi() {
     state.dom.hintBtn.disabled = false;
-  }
-
-  function updateMenuTranslations() {
-    const i18n = window.I18n;
-    document.getElementById('selectDifficultyTitle').textContent = i18n.t('selectDifficulty');
-
-    const playBtn = state.dom.playBtn;
-    if (playBtn) playBtn.textContent = i18n.t('play');
-
-    document.querySelectorAll('.difficulty-btn').forEach((btn) => {
-      const difficulty = btn.dataset.difficulty;
-      const nameEl = btn.querySelector('.difficulty-name');
-      const descEl = btn.querySelector('.difficulty-desc');
-
-      if (difficulty === 'easy') {
-        if (nameEl) nameEl.textContent = i18n.t('easy');
-        if (descEl) descEl.textContent = i18n.t('easyDesc');
-      } else if (difficulty === 'medium') {
-        if (nameEl) nameEl.textContent = i18n.t('medium');
-        if (descEl) descEl.textContent = i18n.t('mediumDesc');
-      } else if (difficulty === 'hard') {
-        if (nameEl) nameEl.textContent = i18n.t('hard');
-        if (descEl) descEl.textContent = i18n.t('hardDesc');
-      }
-    });
   }
 
   // ===========================================================================
@@ -1717,13 +1600,13 @@
         try {
           await cloud.sync();
           await Persistence.saveLocal(state.profile);
-          showToast('Cloud save enabled!');
+          showToast(window.I18n.t('cloudEnabled'));
         } catch (err) {
           console.error('Cloud sign-in failed:', err);
           state.dom.cloudSaveToggle.checked = false;
           state.profile.settings.cloudSaveEnabled = false;
           persistProfile();
-          showToast('Cloud save failed. Try again later.');
+          showToast(window.I18n.t('cloudFailed'));
         }
       } else {
         persistProfile();
@@ -1776,6 +1659,8 @@
   // ===========================================================================
   async function boot() {
     cacheDom();
+    const loadingLabel = state.dom.loadingText.querySelector('[data-i18n]');
+    if (loadingLabel) loadingLabel.textContent = window.I18n.t('loadingWords');
     state.dom.hintCost.textContent = String(CONFIG.hintCostShards);
     renderAlphabetGrid();
     wireEvents();
@@ -1802,7 +1687,7 @@
       version = await window.electronAPI.getVersion();
     }
     ANALYTICS.configure({ enabled: envAnalyticsEnabled, debug: !envAnalyticsEnabled });
-    state.dom.appVersionLabel.textContent = version;
+    state.dom.appVersionValue.textContent = version;
     state.dom.aboutVersionLabel.textContent = version;
     state.dom.footerVersion.textContent = `v${version.replace(/^v/, '')}`;
 
@@ -1828,7 +1713,7 @@
     boot().catch((err) => {
       console.error('Failed to start CodeBreaker:', err);
       const loadingText = q('loadingText');
-      if (loadingText) loadingText.textContent = `Failed to load: ${err.message}`;
+      if (loadingText) loadingText.textContent = window.I18n.t('loadFailed', { error: err.message });
     });
   });
 })();
