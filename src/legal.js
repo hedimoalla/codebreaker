@@ -1,4 +1,4 @@
-/** Shows one language on the privacy and credits pages, starting with the game's. */
+/** Shows one language on the legal and credits pages, starting with the game's. */
 (function () {
   'use strict';
 

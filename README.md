@@ -63,7 +63,8 @@ CodeBreaker/
 │   ├── analytics.js            # local event log, off by default
 │   ├── privacy.html            # privacy policy (EN/FR)
 │   ├── credits.html            # word list credits (EN/FR)
-│   ├── legal.css, legal.js     # shared by the two pages above
+│   ├── terms.html, refunds.html    # terms of sale and refund policy (EN/FR)
+│   ├── legal.css, legal.js     # shared by the four pages above
 │   ├── assets/                 # favicon
 │   ├── data/words.sqlite       # generated, not committed
 │   └── vendor/sql-js/          # generated, not committed
