@@ -1140,3 +1140,19 @@ input[type='checkbox'] { accent-color: var(--accent); width: 18px; height: 18px;
     h1 { font-size: 1.05rem; }
     .letter-input-container { gap: 4px; }
 }
+
+/* ---- Daily Word Archive ---- */
+.archive-btn {
+    background: none; border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px;
+    color: var(--text-dim); font: inherit; font-size: 0.85rem; cursor: pointer;
+}
+.archive-btn:hover { color: var(--accent-text); border-color: var(--accent-text); }
+.archive-row {
+    display: flex; justify-content: space-between; align-items: center; gap: 12px; width: 100%;
+    background: none; border: 0; border-bottom: 1px solid var(--line); padding: 12px 4px;
+    color: inherit; font: inherit; text-align: left; cursor: pointer;
+}
+.archive-row:hover:not(:disabled) .archive-date { color: var(--accent-text); }
+.archive-row:disabled { cursor: default; }
+.archive-row .archive-outcome { font-weight: 700; }
+.archive-row:not(:disabled) .archive-outcome { color: var(--accent-text); }

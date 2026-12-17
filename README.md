@@ -25,6 +25,7 @@ A word puzzle in English and French. Each letter of a hidden word becomes a numb
 - One 5-letter word per language per day, the same for every player. It changes at midnight UTC.
 - The server picks the word and checks each guess. The word is not sent to the browser until the game ends.
 - The streak counts days with at least one solved daily, in either language.
+- **Daily Word Archive:** earlier daily puzzles can be played from the home screen, with the same three attempts. They don't count toward the streak. Free for now; `archive_allowed()` in the database is where a purchase check would go.
 - Needs a network connection. Practice needs no server.
 
 ### Languages and accounts
@@ -108,6 +109,7 @@ To use your own project:
    | `20261216000004_daily_alternates.sql` | Accepted anagrams of pool words |
    | `20261216000005_daily_lockdown.sql` | Stops the daily word being read directly |
    | `20261217000001_delete_my_data.sql` | Lets players delete their online data |
+   | `20261217000002_daily_archive.sql` | Daily Word Archive, checked on the server |
 
 On a project that already has players, run `daily_lockdown` only after the version of the app that uses the server-side daily is live.
 
@@ -188,7 +190,6 @@ Progress is kept in `localStorage` (web and mobile) or a `save.json` file (Elect
 
 - Leaderboard and ranked mode (some tables exist).
 - Email or Google sign-in, so progress can follow a player to another device.
-- An archive of past daily words.
 - Real payments.
 
 Practice progress and shards are calculated on the device, so a player can edit them. Do not use them for rankings or paid items as they stand.

@@ -314,7 +314,7 @@
       'bestRoundValue', 'lifetimeCorrectValue', 'achievementsCountValue', 'alphabetGrid',
       'storeModal', 'storeItems', 'achievementsModal', 'achievementsList',
       'settingsModal', 'audioToggleCheckbox', 'hapticsToggle', 'hapticsRow', 'skipToPuzzle', 'inkThemeSelect', 'adsStatusLabel', 'cloudSaveToggle',
-      'appVersionValue', 'aboutVersionLabel', 'aboutModal', 'resetProgressBtn', 'deleteOnlineBtn',
+      'appVersionValue', 'aboutVersionLabel', 'aboutModal', 'resetProgressBtn', 'deleteOnlineBtn', 'archiveBtn', 'archiveModal', 'archiveList',
       'toast', 'loadingOverlay', 'loadingText', 'footerVersion',
       'languageSelect', 'themeSelect',
       'enLangBtn', 'frLangBtn',
@@ -657,6 +657,8 @@
     state.dom.wordLengthHint.textContent = i18n.t('wordLength').replace('?', state.run.currentWord.length);
     state.dom.difficultyHint.textContent = state.mode === 'daily'
       ? i18n.t('dailyChallenge')
+      : state.mode === 'archive'
+      ? `${i18n.t('archive')} · ${formatPuzzleDate(state.run.dailyDate)}`
       : `${i18n.t('difficulty').replace('—', i18n.t(state.difficulty))} (${i18n.t('round')} ${state.run.round})`;
   }
 
@@ -740,8 +742,13 @@
     return `${window.I18n.t('makeGuess')} ${attemptsLeftText()}`;
   }
 
+  /** The daily and the Daily Word Archive: the server holds the word and judges the guesses. */
+  function onServerPuzzle() {
+    return state.mode === 'daily' || state.mode === 'archive';
+  }
+
   function resolveGuess(guess) {
-    if (state.mode === 'daily') return resolveDailyGuess(guess);
+    if (onServerPuzzle()) return resolveDailyGuess(guess);
     state.run.checking = false;
     const indicator = state.dom.validityIndicator;
     const validityText = state.dom.validityText;
@@ -775,11 +782,12 @@
     const result = state.dom.result;
     const run = state.run;
     const puzzle = run.dailyPuzzle;
+    const mode = state.mode;
     state.dom.resultText.textContent = wordToNumbers(guess).join('-');
     result.className = 'result';
 
     // Already played out in another tab: show that result rather than score it twice.
-    const done = state.profile.dailyResults?.[run.dailyLang];
+    const done = mode === 'daily' && state.profile.dailyResults?.[run.dailyLang];
     if (done?.date === run.dailyDate) {
       run.checking = false;
       run.isActive = false;
@@ -808,11 +816,12 @@
 
     let answer;
     try {
-      answer = await SupabaseClient.guessDaily(run.dailyLang, run.dailyDate, guess);
+      const send = mode === 'archive' ? SupabaseClient.guessArchive : SupabaseClient.guessDaily;
+      answer = await send(run.dailyLang, run.dailyDate, guess);
     } catch (err) {
       console.warn('Daily guess failed:', err.message);
       run.checking = false;
-      if (state.mode !== 'daily' || run.dailyPuzzle !== puzzle) return;
+      if (state.mode !== mode || run.dailyPuzzle !== puzzle) return;
       // Nothing was judged, so it doesn't count as an attempt.
       run.attemptsThisRound -= 1;
       state.profile.totalAttempts -= 1;
@@ -825,7 +834,7 @@
     }
     run.checking = false;
     // The player may have left the puzzle while the request was on its way.
-    if (state.mode !== 'daily' || run.dailyPuzzle !== puzzle) return;
+    if (state.mode !== mode || run.dailyPuzzle !== puzzle) return;
 
     if (answer.finished) {
       run.dailyWord = answer.word;
@@ -861,13 +870,15 @@
     state.run.streak += 1;
     state.profile.bestStreak = Math.max(state.profile.bestStreak, state.run.streak);
     state.profile.bestRound = Math.max(state.profile.bestRound, state.run.round);
-    if (state.profile.fastestSolveMs == null || solveMs < state.profile.fastestSolveMs) {
+    // A past word can be resumed days later, so its clock doesn't count.
+    const timed = state.mode !== 'archive';
+    if (timed && (state.profile.fastestSolveMs == null || solveMs < state.profile.fastestSolveMs)) {
       state.profile.fastestSolveMs = solveMs;
     }
     if (state.run.roundIsAmbiguous) state.profile.solvedAmbiguousCount += 1;
 
     const i18n = window.I18n;
-    validityText.innerHTML = `🎉 ${i18n.t('correctGuess')} +${shardsEarned}◆ &nbsp; (${formatDuration(solveMs)})`;
+    validityText.innerHTML = `🎉 ${i18n.t('correctGuess')} +${shardsEarned}◆${timed ? ` &nbsp; (${formatDuration(solveMs)})` : ''}`;
 
     const unlocked = checkAchievements(state.profile);
 
@@ -888,6 +899,8 @@
         indicator.style.display = 'none';
         showDailyResult(dailyResult, shardsEarned);
       }, 2200);
+    } else if (state.mode === 'archive') {
+      returnToArchive(2200);
     } else {
       state.dom.submitBtn.hidden = true;
       state.dom.nextWordBtn.hidden = false;
@@ -993,6 +1006,10 @@
       }, 3000);
       return;
     }
+    if (state.mode === 'archive') {
+      returnToArchive(3000);
+      return;
+    }
     setTimeout(() => {
       state.run.round += 1;
       state.run.isActive = true;
@@ -1036,7 +1053,7 @@
   function updateStatsDisplay() {
     state.dom.correctGuesses.textContent = String(state.profile.correctGuesses);
     state.dom.totalAttempts.textContent = String(state.profile.totalAttempts);
-    state.dom.streakValue.textContent = state.mode === 'daily' ? '—' : String(state.run.streak);
+    state.dom.streakValue.textContent = onServerPuzzle() ? '—' : String(state.run.streak);
     state.dom.bestRoundValue.textContent = String(state.profile.bestRound);
     state.dom.lifetimeCorrectValue.textContent = String(state.profile.correctGuesses);
     const unlockedCount = Object.keys(state.profile.achievements).length;
@@ -1274,7 +1291,7 @@
       await cloud.idle();
       const deleted = await SupabaseClient.deleteMyData();
       // A daily in progress belonged to the deleted account.
-      if (deleted && state.mode === 'daily' && state.run.isActive) showMenu();
+      if (deleted && onServerPuzzle() && state.run.isActive) showMenu();
       showToast(window.I18n.t(deleted ? 'deleteOnlineDone' : 'deleteOnlineNone'));
     } catch (err) {
       console.warn('Deleting online data failed:', err.message);
@@ -1351,6 +1368,8 @@
 
   function showMenu() {
     renderDailyMenuState();
+    // Animated tiles left on the board can bleed through the home screen. Every round rebuilds them.
+    state.dom.letterContainer.innerHTML = '';
     state.dom.gameMenu.classList.remove('hidden');
     document.querySelector('.container').inert = true; // keep Tab inside the home screen
     startHomeTimer();
@@ -1452,16 +1471,7 @@
       const language = window.I18n.getLanguage();
       const puzzle = await SupabaseClient.startDaily(language);
 
-      state.mode = 'daily';
-      state.run.round = 1;
-      state.run.streak = 0;
-      state.run.isActive = true;
-      state.run.dailyPuzzle = puzzle;
-      state.run.dailyWord = puzzle.word;
-      state.run.dailyDate = puzzle.date;
-      state.run.dailyLang = language;
-      state.run.wrongGuesses = [...puzzle.wrong];
-      state.run.checking = false;
+      setServerPuzzle('daily', puzzle, language);
 
       // Already finished with this account, but the local record is gone.
       if (puzzle.finished) {
@@ -1482,6 +1492,100 @@
     }
   }
 
+  function setServerPuzzle(mode, puzzle, language) {
+    state.mode = mode;
+    state.run.round = 1;
+    state.run.streak = 0;
+    state.run.isActive = true;
+    state.run.dailyPuzzle = puzzle;
+    state.run.dailyWord = puzzle.word;
+    state.run.dailyDate = puzzle.date;
+    state.run.dailyLang = language;
+    state.run.wrongGuesses = [...puzzle.wrong];
+    state.run.checking = false;
+  }
+
+  // ---- Daily Word Archive ----
+  function formatPuzzleDate(date) {
+    return new Date(`${date}T00:00:00Z`).toLocaleDateString(window.I18n.getLanguage(), {
+      day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC'
+    });
+  }
+
+  let archiveRequest = 0;
+  async function openArchive() {
+    const list = state.dom.archiveList;
+    const language = window.I18n.getLanguage();
+    const request = ++archiveRequest; // a slow earlier reply must not replace a newer list
+    list.textContent = window.I18n.t('archiveLoading');
+    openModal('archiveModal');
+    try {
+      const entries = await SupabaseClient.listArchive(language);
+      if (request !== archiveRequest) return;
+      list.textContent = entries.length ? '' : window.I18n.t('archiveEmpty');
+      entries.forEach((entry) => list.appendChild(archiveRow(entry, language)));
+    } catch (err) {
+      console.warn('Daily Word Archive failed to load:', err.message);
+      if (request === archiveRequest) list.textContent = window.I18n.t('dailyOffline');
+    }
+  }
+
+  function archiveRow({ date, status, word }, language) {
+    const row = document.createElement('button');
+    row.type = 'button';
+    row.className = `archive-row ${status}`;
+    row.disabled = status === 'solved' || status === 'missed';
+    const action = status === 'playing' ? window.I18n.t('archiveResume') : window.I18n.t('play');
+    const outcome = status === 'solved' ? `✅ ${word}` : status === 'missed' ? `❌ ${word}` : action;
+    [[formatPuzzleDate(date), 'archive-date'], [outcome, 'archive-outcome']].forEach(([text, cls]) => {
+      const span = document.createElement('span');
+      span.className = cls;
+      span.textContent = text;
+      row.appendChild(span);
+    });
+    row.addEventListener('click', () => startArchivePuzzle(date, language));
+    return row;
+  }
+
+  async function startArchivePuzzle(date, language) {
+    closeModal('archiveModal');
+    hideMenu();
+    state.dom.loadingOverlay.hidden = false;
+    state.dom.loadingText.textContent = window.I18n.t('archiveLoading');
+    try {
+      const puzzle = await SupabaseClient.startArchive(language, date);
+      // Finished somewhere else since the list was drawn.
+      if (puzzle.finished) {
+        state.dom.loadingOverlay.hidden = true;
+        showMenu();
+        openArchive();
+        return;
+      }
+      setServerPuzzle('archive', puzzle, language);
+      updateStatsDisplay();
+      startDailyRound(puzzle);
+    } catch (err) {
+      console.warn('Archived word failed to open:', err.message);
+      showToast(window.I18n.t('dailyOffline'));
+      state.dom.loadingOverlay.hidden = true;
+      showMenu();
+    }
+  }
+
+  /** Back to the list once the player has seen how the puzzle ended. */
+  function returnToArchive(delay) {
+    const puzzle = state.run.dailyPuzzle;
+    setTimeout(() => {
+      // Not if they have already gone home or started something else.
+      const left = state.mode !== 'archive' || state.run.dailyPuzzle !== puzzle
+        || !state.dom.gameMenu.classList.contains('hidden');
+      if (left) return;
+      state.dom.validityIndicator.style.display = 'none';
+      showMenu();
+      openArchive();
+    }, delay);
+  }
+
   function startDailyRound(puzzle) {
     showSubmitButton();
     resetRoundUi();
@@ -1500,7 +1604,7 @@
     state.run.lang = state.run.dailyLang;
     state.dom.challengeNumbers.textContent = state.run.scrambledSequence;
     renderRoundHints();
-    state.dom.currentRound.textContent = '🎯';
+    state.dom.currentRound.textContent = state.mode === 'archive' ? '📚' : '🎯';
     state.dom.streakValue.textContent = '—';
 
     createLetterBoxes(puzzle.length, 0, puzzle.sums);
@@ -1668,6 +1772,7 @@
 
     state.dom.resetProgressBtn.addEventListener('click', resetAllProgress);
     state.dom.deleteOnlineBtn.addEventListener('click', deleteOnlineData);
+    state.dom.archiveBtn.addEventListener('click', openArchive);
 
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Enter' && !e.target.matches('button, .letter-box, .scribble-pad')) submitGuess();

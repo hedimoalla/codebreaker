@@ -62,6 +62,7 @@
                         <span data-i18n="nextWordIn">New word in</span>
                         <time id="dailyCountdown">--:--:--</time>
                     </div>
+                    <button class="archive-btn" id="archiveBtn" data-i18n="archive">Daily Word Archive</button>
                 </section>
 
                 <section class="practice-card">
@@ -317,6 +318,17 @@
                 <button class="modal-close" data-close-modal="achievementsModal" aria-label="Close" data-i18n-label="close">&times;</button>
             </div>
             <div class="modal-body" id="achievementsList"><!-- Populated by game.js --></div>
+        </div>
+    </div>
+
+    <!-- Daily Word Archive -->
+    <div class="modal-overlay" id="archiveModal" hidden>
+        <div class="modal">
+            <div class="modal-header">
+                <h2 data-i18n="archive">Daily Word Archive</h2>
+                <button class="modal-close" data-close-modal="archiveModal" aria-label="Close" data-i18n-label="close">&times;</button>
+            </div>
+            <div class="modal-body" id="archiveList"></div>
         </div>
     </div>
 

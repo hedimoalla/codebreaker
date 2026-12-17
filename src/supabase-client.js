@@ -170,6 +170,11 @@
   const startDaily = (language) => rpc('daily_start', { p_lang: language });
   const guessDaily = (language, date, guess) => rpc('daily_guess', { p_lang: language, p_date: date, p_guess: guess });
 
+  // Past daily puzzles, checked on the server the same way.
+  const listArchive = (language) => rpc('archive_list', { p_lang: language });
+  const startArchive = (language, date) => rpc('archive_start', { p_lang: language, p_date: date });
+  const guessArchive = (language, date, guess) => rpc('archive_guess', { p_lang: language, p_date: date, p_guess: guess });
+
   async function updateDailyStats(streak, bestRound) {
     if (!(await getSession())) return null;
 
@@ -192,6 +197,9 @@
     fetchLeaderboard,
     startDaily,
     guessDaily,
+    listArchive,
+    startArchive,
+    guessArchive,
     updateDailyStats
   };
 
