@@ -68,7 +68,6 @@
       settings: {
         ...cloud.settings,
         ...local.settings,
-        adsFree: Boolean(local.settings?.adsFree || cloud.settings?.adsFree),
         levelProgress: constants().mergeLevels(local.settings?.levelProgress, cloud.settings?.levelProgress)
       },
       dailyStreak: latestDaily.dailyStreak || 0,

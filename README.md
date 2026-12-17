@@ -171,9 +171,9 @@ Run `npm run cap:assets` after changing `mobile/resources/icon.png`.
 
 See [steam/README.md](steam/README.md). `.\scripts\build-steam.ps1` builds and stages the Windows app; uploading needs your own Steamworks AppID and SDK.
 
-## Payments and ads
+## Payments
 
-Nothing is charged. The store in `src/game.js` (ad removal, themes, season pass) only simulates purchases, the neon and gold themes can be chosen for free in Settings, and no ads are shown. Real payments would need purchases recorded and checked on the server.
+The only item meant for sale is the Daily Word Archive. Checkout is not built yet, so the store shows it as "Coming soon" and the archive is free. Everything else, themes included, is free, and there are no ads. Real payments need purchases recorded and checked on the server.
 
 ## Privacy and data
 

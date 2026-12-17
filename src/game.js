@@ -218,7 +218,7 @@
       hasSeenRules: false,
       achievements: {},
       purchases: {},
-      settings: { audioEnabled: true, hapticsEnabled: true, inkTheme: 'default', adsFree: false, showAlphabet: true },
+      settings: { audioEnabled: true, hapticsEnabled: true, inkTheme: 'default', showAlphabet: true },
       dailyStreak: 0,
       dailyBestRound: 0,
       lastDailyPlayDate: null,
@@ -227,31 +227,14 @@
   }
 
   // ===========================================================================
-  // Monetization: IAP catalog (simulated), ads stub
+  // Monetization
   // ===========================================================================
-  // NOTE — sandbox mode: there is no real payment backend wired up here.
-  // purchase() below applies the entitlement locally and logs the intent.
-  // To ship real monetization, replace purchase() with calls into:
-  //   - Steam: Steamworks micro-transactions (ISteamMicroTxn) from the
-  //     Electron main process via steamworks.js/Greenworks, IPC'd like storage:*.
-  //   - iOS/Android: a Capacitor IAP plugin (StoreKit / Play Billing) that
-  //     validates the receipt server-side before granting entitlements.
+  // The Daily Word Archive is the only paid item; everything else is free, and
+  // there are no ads. Checkout is not built yet, so nothing can be bought. When
+  // it is, the purchase must be checked on the server (archive_allowed()).
   const MONETIZATION_CATALOG = [
-    { id: 'ad_free', type: 'ad-free', price: '$2.99', consumable: false, grantsAdsFree: true },
-    { id: 'cosmetic_neon', type: 'cosmetics', price: '$0.99', consumable: false, grantsTheme: 'neon' },
-    { id: 'cosmetic_gold', type: 'cosmetics', price: '$0.99', consumable: false, grantsTheme: 'gold' },
-    { id: 'season_pass', type: 'season-pass', price: '$9.99/mo', consumable: false, grantsTheme: 'gold' }
+    { id: 'archive', type: 'unlock', price: '$4.99' }
   ];
-
-  const AdManager = {
-    // TODO: wire to a real SDK — e.g. @capacitor-community/admob on mobile.
-    // Desktop/Steam builds typically ship ad-free and skip this entirely.
-    showInterstitial() {
-      if (state.profile.settings.adsFree) return;
-      console.log('[Ads] (sandbox) would show an interstitial ad here');
-      ANALYTICS.track('ad_interstitial_shown', { sandbox: true });
-    }
-  };
 
   const ACHIEVEMENTS = [
     { id: 'first_blood', icon: '\u{1F3AF}', check: (p) => p.correctGuesses >= 1 },
@@ -312,7 +295,7 @@
       'homeBtn', 'languageToggleBtn', 'themeToggleBtn', 'alphabetToggleBtn', 'alphabetReference',
       'bestRoundValue', 'lifetimeCorrectValue', 'achievementsCountValue', 'alphabetGrid',
       'storeModal', 'storeItems', 'achievementsModal', 'achievementsList',
-      'settingsModal', 'audioToggleCheckbox', 'hapticsToggle', 'hapticsRow', 'skipToPuzzle', 'inkThemeSelect', 'adsStatusLabel', 'cloudSaveToggle',
+      'settingsModal', 'audioToggleCheckbox', 'hapticsToggle', 'hapticsRow', 'skipToPuzzle', 'inkThemeSelect', 'cloudSaveToggle',
       'appVersionValue', 'aboutVersionLabel', 'aboutModal', 'resetProgressBtn', 'deleteOnlineBtn', 'archiveBtn', 'archiveModal', 'archiveList',
       'toast', 'loadingOverlay', 'loadingText', 'footerVersion',
       'languageSelect', 'themeSelect',
@@ -896,8 +879,6 @@
     if (openedText) setTimeout(() => showToast(openedText), unlocked.length * 1400);
     renderRoundHints();
 
-    if (state.run.round % 5 === 0) AdManager.showInterstitial();
-
     state.run.isActive = false;
 
     if (state.mode === 'daily') {
@@ -1098,7 +1079,6 @@
     document.querySelectorAll('.toolbar .icon-btn').forEach((btn) => btn.setAttribute('aria-label', btn.title));
 
     // Text built in code
-    updateAdsStatusLabel();
     renderRoundHints();
     if (state.run.currentWord && state.dom.result.classList.contains('empty')) state.dom.resultText.textContent = promptText();
     renderAlphabetGrid();
@@ -1119,44 +1099,17 @@
     const container = state.dom.storeItems;
     container.innerHTML = '';
     MONETIZATION_CATALOG.forEach((item) => {
-      const owned = !item.consumable && state.profile.purchases[item.id];
       const row = document.createElement('div');
       row.className = 'store-item';
       row.innerHTML = `
         <div class="store-item-info">
           <div class="store-item-name">${window.I18n.t(`item_${item.id}_name`)}</div>
-          <div class="store-item-desc">${window.I18n.t(`item_${item.id}_desc`)}</div>
+          <div class="store-item-desc">${window.I18n.t(`item_${item.id}_desc`, { price: item.price })}</div>
         </div>
-        <button class="store-item-buy" ${owned ? 'disabled' : ''}>${owned ? window.I18n.t('owned') : item.price}</button>
+        <button class="store-item-buy" disabled>${window.I18n.t('comingSoon')}</button>
       `;
-      row.querySelector('.store-item-buy').addEventListener('click', () => purchase(item.id));
       container.appendChild(row);
     });
-  }
-
-  function purchase(id) {
-    const item = MONETIZATION_CATALOG.find((i) => i.id === id);
-    if (!item) return;
-    if (!item.consumable && state.profile.purchases[id]) return;
-
-    state.profile.purchases[id] = (state.profile.purchases[id] || 0) + 1;
-    if (item.grantsAdsFree) state.profile.settings.adsFree = true;
-    if (item.grantsTheme) {
-      state.profile.purchasedThemes = state.profile.purchasedThemes || [];
-      if (!state.profile.purchasedThemes.includes(item.grantsTheme)) state.profile.purchasedThemes.push(item.grantsTheme);
-    }
-
-    console.warn(`[IAP] (sandbox) simulated purchase of "${item.id}" for ${item.price} — no real payment was processed. Wire a real store SDK before shipping.`);
-    ANALYTICS.track('iap_purchase', { id, price: item.price, sandbox: true });
-
-    updateAdsStatusLabel();
-    persistProfile();
-    renderStore();
-    showToast(window.I18n.t('purchased', { item: window.I18n.t(`item_${item.id}_name`) }));
-  }
-
-  function updateAdsStatusLabel() {
-    state.dom.adsStatusLabel.textContent = window.I18n.t(state.profile.settings.adsFree ? 'adsDisabled' : 'adsEnabled');
   }
 
   function renderAchievements() {
@@ -1244,7 +1197,6 @@
     document.body.classList.add(`theme-${state.profile.settings.inkTheme}`);
     AudioFX.setEnabled(state.profile.settings.audioEnabled);
     applyInkTheme();
-    updateAdsStatusLabel();
   }
 
   function toggleAudio() {

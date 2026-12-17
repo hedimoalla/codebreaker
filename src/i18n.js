@@ -101,7 +101,9 @@
 
       // Store modal
       store: 'Store',
-      sandboxBadge: 'Sandbox — simulated purchases',
+      comingSoon: 'Coming soon',
+      item_archive_name: 'Daily Word Archive',
+      item_archive_desc: 'Every past daily puzzle. One-time {price}. Free until checkout opens.',
       buy: 'Buy',
 
       // Settings modal
@@ -111,7 +113,6 @@
       defaultPurple: 'Default (Purple)',
       neonGreen: 'Neon Green',
       gold: 'Gold',
-      ads: 'Ads',
       enabled: 'Enabled',
       cloudSave: 'Cloud Save',
       appVersion: 'App version',
@@ -220,14 +221,10 @@
       noEmptyBoxes: 'No empty boxes left to hint',
       sumTitleOne: 'Value of the first letter',
       sumTitle: 'Sum of the first {n} letters\' values',
-      owned: 'Owned',
-      purchased: 'Purchased: {item} (sandbox)',
       achievementUnlocked: 'Achievement unlocked: {name}',
       resetConfirm: 'Reset ALL progress? This clears shards, achievements, and stats. This cannot be undone.',
       cloudEnabled: 'Cloud save enabled!',
       cloudFailed: 'Cloud save failed. Try again later.',
-      adsEnabled: 'Enabled',
-      adsDisabled: 'Disabled (ad-free)',
       ach_first_blood_name: 'First Crack',
       ach_first_blood_desc: 'Solve your first code.',
       ach_ten_correct_name: 'Code Adept',
@@ -246,14 +243,6 @@
       ach_ambiguity_master_desc: 'Solve a code that had multiple valid interpretations.',
       ach_grandmaster_name: 'Grandmaster',
       ach_grandmaster_desc: 'Reach round 16 (11-letter words).',
-      item_ad_free_name: 'Remove Ads',
-      item_ad_free_desc: 'Disable ads permanently on this device.',
-      item_cosmetic_neon_name: 'Neon Ink Theme',
-      item_cosmetic_neon_desc: 'Neon green ink & accents.',
-      item_cosmetic_gold_name: 'Gold Ink Theme',
-      item_cosmetic_gold_desc: 'Gold ink & accents.',
-      item_season_pass_name: 'Season Pass (Monthly)',
-      item_season_pass_desc: 'Exclusive gold theme + supports development. Simulated — no recurring billing is wired up.',
     },
     fr: {
       // Page title and subtitle
@@ -351,7 +340,9 @@
 
       // Store modal
       store: 'Boutique',
-      sandboxBadge: 'Bac à sable — achats simulés',
+      comingSoon: 'Bientôt',
+      item_archive_name: 'Archive des mots du jour',
+      item_archive_desc: 'Tous les défis quotidiens passés. {price} en une fois. Gratuit jusqu’à l’ouverture du paiement.',
       buy: 'Acheter',
 
       // Settings modal
@@ -361,7 +352,6 @@
       defaultPurple: 'Par défaut (violet)',
       neonGreen: 'Vert néon',
       gold: 'Or',
-      ads: 'Publicités',
       enabled: 'Activé',
       cloudSave: 'Sauvegarde cloud',
       appVersion: 'Version de l\'application',
@@ -470,14 +460,10 @@
       noEmptyBoxes: 'Plus aucune case vide à révéler',
       sumTitleOne: 'Valeur de la première lettre',
       sumTitle: 'Somme des valeurs des {n} premières lettres',
-      owned: 'Acheté',
-      purchased: 'Acheté : {item} (simulation)',
       achievementUnlocked: 'Réalisation débloquée : {name}',
       resetConfirm: 'Réinitialiser TOUTE la progression ? Les fragments, les réalisations et les statistiques seront effacés. Cette action est irréversible.',
       cloudEnabled: 'Sauvegarde cloud activée !',
       cloudFailed: 'Échec de la sauvegarde cloud. Réessayez plus tard.',
-      adsEnabled: 'Activées',
-      adsDisabled: 'Désactivées (sans publicité)',
       ach_first_blood_name: 'Premier déchiffrage',
       ach_first_blood_desc: 'Résolvez votre premier code.',
       ach_ten_correct_name: 'Adepte du code',
@@ -496,14 +482,6 @@
       ach_ambiguity_master_desc: 'Résolvez un code qui avait plusieurs interprétations valables.',
       ach_grandmaster_name: 'Grand maître',
       ach_grandmaster_desc: 'Atteignez la manche 16 (mots de 11 lettres).',
-      item_ad_free_name: 'Supprimer les publicités',
-      item_ad_free_desc: 'Désactive définitivement les publicités sur cet appareil.',
-      item_cosmetic_neon_name: 'Thème d’encre néon',
-      item_cosmetic_neon_desc: 'Encre et touches vert néon.',
-      item_cosmetic_gold_name: 'Thème d’encre or',
-      item_cosmetic_gold_desc: 'Encre et touches dorées.',
-      item_season_pass_name: 'Passe saisonnier (mensuel)',
-      item_season_pass_desc: 'Thème or exclusif et soutien au développement. Simulation : aucun abonnement n’est facturé.',
     }
   };
 

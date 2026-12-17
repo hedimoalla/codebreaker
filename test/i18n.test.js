@@ -39,7 +39,7 @@ test('every achievement and store item has a name and a description', () => {
     ...ids(/\{ id: '(\w+)', icon:/g).flatMap((id) => [`ach_${id}_name`, `ach_${id}_desc`]),
     ...ids(/\{ id: '(\w+)', type:/g).flatMap((id) => [`item_${id}_name`, `item_${id}_desc`])
   ];
-  assert.strictEqual(keys.length, (9 + 4) * 2);
+  assert.strictEqual(keys.length, (9 + 1) * 2);
   assert.deepStrictEqual(keys.filter((key) => !(key in en)), []);
 });
 
