@@ -225,7 +225,7 @@
   }
 
   // ===========================================================================
-  // Monetization: soft currency, IAP catalog (simulated), ads stub
+  // Monetization: IAP catalog (simulated), ads stub
   // ===========================================================================
   // NOTE — sandbox mode: there is no real payment backend wired up here.
   // purchase() below applies the entitlement locally and logs the intent.
@@ -236,9 +236,6 @@
   //     validates the receipt server-side before granting entitlements.
   const MONETIZATION_CATALOG = [
     { id: 'ad_free', type: 'ad-free', price: '$2.99', consumable: false, grantsAdsFree: true },
-    { id: 'shards_small', type: 'currency', price: '$0.99', consumable: true, grantsShards: 200 },
-    { id: 'shards_large', type: 'currency', price: '$4.99', consumable: true, grantsShards: 1200 },
-    { id: 'hint_pack', type: 'hint-pack', price: '$1.99', consumable: true, grantsShards: 150 },
     { id: 'cosmetic_neon', type: 'cosmetics', price: '$0.99', consumable: false, grantsTheme: 'neon' },
     { id: 'cosmetic_gold', type: 'cosmetics', price: '$0.99', consumable: false, grantsTheme: 'gold' },
     { id: 'season_pass', type: 'season-pass', price: '$9.99/mo', consumable: false, grantsTheme: 'gold' }
@@ -1117,7 +1114,7 @@
       row.innerHTML = `
         <div class="store-item-info">
           <div class="store-item-name">${window.I18n.t(`item_${item.id}_name`)}</div>
-          <div class="store-item-desc">${window.I18n.t(`item_${item.id}_desc`, { n: Math.floor(150 / CONFIG.hintCostShards) })}</div>
+          <div class="store-item-desc">${window.I18n.t(`item_${item.id}_desc`)}</div>
         </div>
         <button class="store-item-buy" ${owned ? 'disabled' : ''}>${owned ? window.I18n.t('owned') : item.price}</button>
       `;
@@ -1132,7 +1129,6 @@
     if (!item.consumable && state.profile.purchases[id]) return;
 
     state.profile.purchases[id] = (state.profile.purchases[id] || 0) + 1;
-    if (item.grantsShards) state.profile.shards += item.grantsShards;
     if (item.grantsAdsFree) state.profile.settings.adsFree = true;
     if (item.grantsTheme) {
       state.profile.purchasedThemes = state.profile.purchasedThemes || [];
@@ -1142,7 +1138,6 @@
     console.warn(`[IAP] (sandbox) simulated purchase of "${item.id}" for ${item.price} — no real payment was processed. Wire a real store SDK before shipping.`);
     ANALYTICS.track('iap_purchase', { id, price: item.price, sandbox: true });
 
-    updateShardsDisplay();
     updateAdsStatusLabel();
     persistProfile();
     renderStore();

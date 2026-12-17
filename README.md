@@ -172,7 +172,7 @@ See [steam/README.md](steam/README.md). `.\scripts\build-steam.ps1` builds and s
 
 ## Payments and ads
 
-Nothing is charged. The store in `src/game.js` (ad removal, shard and hint packs, themes, season pass) only simulates purchases, the neon and gold themes can be chosen for free in Settings, and no ads are shown. Real payments would need purchases recorded and checked on the server.
+Nothing is charged. The store in `src/game.js` (ad removal, themes, season pass) only simulates purchases, the neon and gold themes can be chosen for free in Settings, and no ads are shown. Real payments would need purchases recorded and checked on the server.
 
 ## Privacy and data
 
