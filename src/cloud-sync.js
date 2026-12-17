@@ -81,19 +81,19 @@
    * @param onChange   called after this module has modified that object
    */
   function create({ client, getProfile, onChange }) {
-    let merged = false;
+    let mergedFor = null; // the account whose cloud copy has been merged in
     let queue = Promise.resolve();
 
     async function run() {
-      await client.ensureSession();
-      if (!merged) {
+      const { user } = await client.ensureSession();
+      if (mergedFor !== user.id) { // first sync, or the player has signed in to another account
         const row = await client.fetchProfile(); // throws on failure, so nothing gets overwritten
         const profile = getProfile(); // read after the await: play may have continued
         if (row && !profile.replaceCloud) {
           Object.assign(profile, mergeProfiles(profile, fromRow(row)));
           onChange();
         }
-        merged = true;
+        mergedFor = user.id;
       }
       const profile = getProfile();
       await client.upsertProfile(toRow(profile));

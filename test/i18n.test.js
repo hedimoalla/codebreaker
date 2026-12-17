@@ -27,7 +27,7 @@ test('placeholders match between the two languages', () => {
 
 test('every key used by the page and the game exists', () => {
   const page = [...read('index.html').matchAll(/data-i18n(?:-title|-label|-placeholder)?="(\w+)"/g)].map((m) => m[1]);
-  const code = [...(read('game.js') + read('tutorial.js')).matchAll(/\bt\('(\w+)'/g)].map((m) => m[1]);
+  const code = [...(read('game.js') + read('tutorial.js') + read('account.js')).matchAll(/\b(?:t|text|button)\('(\w+)'/g)].map((m) => m[1]);
   assert.ok(page.length > 50);
   assert.deepStrictEqual([...page, ...code].filter((key) => !(key in en)), []);
 });

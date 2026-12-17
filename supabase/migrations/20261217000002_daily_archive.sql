@@ -3,12 +3,17 @@
 
 begin;
 
--- Who may use the archive. Everyone for now; when it is sold, this is the one
--- place that has to check for a purchase.
-create or replace function archive_allowed()
-returns boolean language sql stable set search_path = public as $$
-  select true;
-$$;
+-- Who may use the archive: everyone, until 20261217000003_purchases.sql replaces
+-- this with a purchase check. Only created if missing, so re-running this file
+-- does not unlock the archive again.
+do $do$
+begin
+  if to_regprocedure('public.archive_allowed()') is null then
+    create function public.archive_allowed() returns boolean
+      language sql stable set search_path = public as 'select true';
+  end if;
+end
+$do$;
 
 -- Checks one guess on a puzzle the player has opened. The callers decide which
 -- dates are open. Three wrong guesses end the game; repeating one is free.
@@ -133,7 +138,7 @@ begin
 end;
 $$;
 
-revoke all on function archive_allowed() from public, anon, authenticated;
+revoke all on function archive_allowed() from public, anon;
 revoke all on function judge_guess(text, date, text) from public, anon, authenticated;
 revoke all on function archive_list(text) from public, anon;
 revoke all on function archive_start(text, date) from public, anon;

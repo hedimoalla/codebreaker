@@ -121,3 +121,24 @@ test('deleting online data erases the row and forgets the login', async () => {
   assert.strictEqual(await Client.getSession(), null);
   assert.strictEqual(await Client.deleteMyData(), false);
 });
+
+test('signing in to another account merges its cloud copy before uploading', async () => {
+  await fresh();
+  await syncFor(profile({ achievements: { streak_5: true } })).sync();
+  const local = profile({ achievements: { first_blood: true } });
+  let id = 'someone-new';
+  const cloud = CloudSync.create({
+    client: {
+      ensureSession: async () => ({ user: { id } }),
+      fetchProfile: async () => (id === 'user1' ? rows.get('user1') : null),
+      upsertProfile: async () => {}
+    },
+    getProfile: () => local,
+    onChange() {}
+  });
+  await cloud.sync();
+  assert.deepStrictEqual(local.achievements, { first_blood: true });
+  id = 'user1'; // signed in
+  await cloud.sync();
+  assert.deepStrictEqual(local.achievements, { streak_5: true, first_blood: true });
+});

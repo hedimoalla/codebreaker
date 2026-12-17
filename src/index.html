@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' https://esm.sh; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://*.supabase.co wss://*.supabase.co;">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' https://esm.sh https://cdn.paddle.com https://sandbox-cdn.paddle.com; style-src 'self' 'unsafe-inline' https://cdn.paddle.com https://sandbox-cdn.paddle.com; img-src 'self' data: https://*.paddle.com; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://*.paddle.com; frame-src https://*.paddle.com;">
     <title>CodeBreaker - Word Puzzle Game</title>
     <link rel="icon" href="assets/favicon.png" sizes="64x64">
     <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
@@ -388,6 +388,13 @@
                     <span id="cloudSaveLabel" data-i18n="cloudSave">Cloud Save</span>
                     <input type="checkbox" id="cloudSaveToggle">
                 </label>
+                <div class="settings-row" id="accountRow">
+                    <span data-i18n="account">Account</span>
+                    <span class="account-value">
+                        <span id="accountEmail"></span>
+                        <button type="button" class="link-btn" id="accountBtn">Sign in</button>
+                    </span>
+                </div>
                 <div class="settings-row">
                     <span id="appVersionLabel" data-i18n="appVersion">App version</span>
                     <span id="appVersionValue">1.0.0 (web)</span>
@@ -399,6 +406,17 @@
                 <a href="terms.html" data-i18n="terms" class="footer-link" style="display:block; text-align:center; margin-top:8px;">Terms</a>
                 <a href="refunds.html" data-i18n="refundPolicy" class="footer-link" style="display:block; text-align:center; margin-top:8px;">Refunds</a>
             </div>
+        </div>
+    </div>
+
+    <!-- Sign-in and purchase (filled by account.js) -->
+    <div class="modal-overlay" id="accountModal" hidden>
+        <div class="modal">
+            <div class="modal-header">
+                <h2 data-i18n="account">Account</h2>
+                <button class="modal-close" data-close-modal="accountModal" aria-label="Close" data-i18n-label="close">&times;</button>
+            </div>
+            <div class="modal-body" id="accountBody"></div>
         </div>
     </div>
 
@@ -445,6 +463,8 @@
     <script src="supabase-client.js"></script>
     <script src="cloud-sync.js"></script>
     <script src="tutorial.js"></script>
+    <script src="checkout.js"></script>
+    <script src="account.js"></script>
     <script src="game.js"></script>
 </body>
 </html>

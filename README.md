@@ -26,7 +26,7 @@ A word puzzle in English and French. Each letter of a hidden word becomes a numb
 - One 5-letter word per language per day, the same for every player. It changes at midnight UTC.
 - The server picks the word and checks each guess. The word is not sent to the browser until the game ends.
 - The streak counts days with at least one solved daily, in either language.
-- **Daily Word Archive:** earlier daily puzzles can be played from the home screen, with the same three attempts. They don't count toward the streak. Free for now; `archive_allowed()` in the database is where a purchase check would go.
+- **Daily Word Archive:** earlier daily puzzles can be played from the home screen, with the same three attempts. They don't count toward the streak. It is the one paid item (see [Payments](#payments)).
 - Needs a network connection. Practice needs no server.
 
 ### Languages and accounts
@@ -61,6 +61,8 @@ CodeBreaker/
 │   ├── words-db.js             # word database queries (sql.js)
 │   ├── supabase-client.js      # sign-in, profile and daily calls over REST
 │   ├── cloud-sync.js           # merges the local and cloud profiles
+│   ├── account.js              # sign-in by emailed link, buying the archive
+│   ├── checkout.js             # Paddle checkout
 │   ├── guard.js                # developer tools deterrent
 │   ├── analytics.js            # local event log, off by default
 │   ├── privacy.html            # privacy policy (EN/FR)
@@ -76,6 +78,7 @@ CodeBreaker/
 │   ├── words-french.json       # small FR list, used if data/lists/ is missing
 │   └── words-source.example.json   # template for a private EN list
 ├── supabase/migrations/        # database schema and server functions
+├── supabase/functions/         # paddle-webhook: records purchases
 ├── scripts/                    # word database, word lists, web build, release helpers
 ├── test/                       # node --test
 ├── main.js, preload.js         # Electron entry point
@@ -173,7 +176,31 @@ See [steam/README.md](steam/README.md). `.\scripts\build-steam.ps1` builds and s
 
 ## Payments
 
-The only item meant for sale is the Daily Word Archive. Checkout is not built yet, so the store shows it as "Coming soon" and the archive is free. Everything else, themes included, is free, and there are no ads. Real payments need purchases recorded and checked on the server.
+The only item for sale is the Daily Word Archive; everything else is free and there are no ads. It is sold through [Paddle](https://www.paddle.com) (currently its **sandbox**, so no real money):
+
+1. The player signs in with an emailed link ([src/account.js](src/account.js)). Their anonymous account becomes a permanent one.
+2. Paddle's checkout opens over the game ([src/checkout.js](src/checkout.js)), carrying the account's ID.
+3. Paddle calls [supabase/functions/paddle-webhook](supabase/functions/paddle-webhook/index.ts), which records the purchase. Refunds and chargebacks remove access.
+4. The database checks that record before serving any archived puzzle (`archive_allowed()`).
+
+In sandbox mode the Buy button only appears on `localhost`, because test cards are free to use.
+
+Supabase setup:
+
+- Run `supabase/migrations/20261217000003_purchases.sql` in the SQL editor.
+- Deploy the `paddle-webhook` Edge Function with **Verify JWT off**, and set the secret `PADDLE_WEBHOOK_SECRET`.
+- Authentication: enable **Manual linking**, and add the game's address to **URL Configuration** (Site URL and Redirect URLs).
+- Without custom SMTP, sign-in emails only reach the project's own team members, about 2 an hour.
+
+Paddle setup: set a **Default payment link** under Checkout settings, and add a notification destination for `transaction.completed`, `adjustment.created` and `adjustment.updated` pointing to the function.
+
+Going live:
+
+- In `src/checkout.js`, set `environment` to `production` and use the live client-side token and price ID.
+- Set the live webhook secret and `PADDLE_PRICE_ID` in Supabase.
+- Delete the test purchases: `delete from purchases;`
+- Set up custom SMTP so real players receive sign-in emails.
+- Web only: the packaged desktop and mobile apps do not offer sign-in or checkout.
 
 ## Privacy and data
 
@@ -182,6 +209,7 @@ The only item meant for sale is the Daily Word Archive. Checkout is not built ye
 | Practice | Progress and settings | Nothing |
 | Daily challenge | Result and streak | Anonymous ID, time opened, wrong guesses, whether it was solved or finished |
 | Cloud save (opt-in) | Progress and settings | Anonymous ID and game progress |
+| Signing in or buying | Sign-in token | Email address, transaction number and date |
 
 **Settings → Delete my online data** removes the anonymous account and everything stored under it.
 

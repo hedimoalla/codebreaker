@@ -230,10 +230,10 @@
   // Monetization
   // ===========================================================================
   // The Daily Word Archive is the only paid item; everything else is free, and
-  // there are no ads. Checkout is not built yet, so nothing can be bought. When
-  // it is, the purchase must be checked on the server (archive_allowed()).
+  // there are no ads. Buying is in account.js and checkout.js; the server decides
+  // who owns it (archive_allowed() in the database).
   const MONETIZATION_CATALOG = [
-    { id: 'archive', type: 'unlock', price: '$4.99' }
+    { id: 'archive', type: 'unlock' } // the price lives in checkout.js
   ];
 
   const ACHIEVEMENTS = [
@@ -297,6 +297,7 @@
       'storeModal', 'storeItems', 'achievementsModal', 'achievementsList',
       'settingsModal', 'audioToggleCheckbox', 'hapticsToggle', 'hapticsRow', 'skipToPuzzle', 'inkThemeSelect', 'cloudSaveToggle',
       'appVersionValue', 'aboutVersionLabel', 'aboutModal', 'resetProgressBtn', 'deleteOnlineBtn', 'archiveBtn', 'archiveModal', 'archiveList',
+      'accountModal', 'accountBody', 'accountRow', 'accountEmail', 'accountBtn',
       'toast', 'loadingOverlay', 'loadingText', 'footerVersion',
       'languageSelect', 'themeSelect',
       'enLangBtn', 'frLangBtn',
@@ -328,6 +329,32 @@
   function applyInkTheme() {
     state.dom.scribblePad.style.color = THEME_COLORS[state.profile.settings.inkTheme] || THEME_COLORS.default;
   }
+
+  const account = window.Account.create({
+    client: window.SupabaseClient,
+    checkout: window.Checkout,
+    ui: {
+      get accountBody() { return state.dom.accountBody; },
+      accountOpen: () => !state.dom.accountModal.hidden,
+      openAccount: () => { if (state.dom.accountModal.hidden) openModal('accountModal'); },
+      closeAccount: () => closeModal('accountModal'),
+      closeModals: () => ['accountModal', 'storeModal', 'archiveModal', 'settingsModal'].forEach(closeModal),
+      openArchive: () => openArchive(),
+      unlocked: () => { if (!state.dom.archiveModal.hidden) loadArchive(); },
+      // A sign-in can switch accounts, so the cloud copy has to be looked at again.
+      signedIn: () => { if (state.profile.settings.cloudSaveEnabled) syncToCloud(); },
+      beforeSignOut: async () => {
+        // An upload after signing out would start a new anonymous account.
+        clearTimeout(cloudTimer);
+        state.profile.settings.cloudSaveEnabled = false;
+        applySettingsToUi();
+        await Persistence.saveLocal(state.profile);
+        await cloud.idle();
+      },
+      render: () => renderAccount(),
+      toast: (message) => showToast(message)
+    }
+  });
 
   const cloud = window.CloudSync.create({
     client: window.SupabaseClient,
@@ -1063,6 +1090,7 @@
     document.querySelectorAll('[data-i18n-placeholder]').forEach((el) => { el.placeholder = i18n.t(el.dataset.i18nPlaceholder); });
     renderDailyMenuState();
     renderLevelLocks();
+    renderAccount();
     state.dom.languageSelect.value = i18n.getLanguage();
     state.dom.themeSelect.value = i18n.getTheme();
 
@@ -1104,12 +1132,26 @@
       row.innerHTML = `
         <div class="store-item-info">
           <div class="store-item-name">${window.I18n.t(`item_${item.id}_name`)}</div>
-          <div class="store-item-desc">${window.I18n.t(`item_${item.id}_desc`, { price: item.price })}</div>
+          <div class="store-item-desc">${window.I18n.t(`item_${item.id}_desc`, { price: window.Checkout.price })}</div>
         </div>
-        <button class="store-item-buy" disabled>${window.I18n.t('comingSoon')}</button>
+        <button class="store-item-buy"></button>
       `;
+      const button = row.querySelector('.store-item-buy');
+      const available = window.Checkout.available();
+      button.textContent = window.I18n.t(account.owns() ? 'owned' : available ? 'buy' : 'comingSoon');
+      button.disabled = account.owns() || !available;
+      button.addEventListener('click', account.buy);
       container.appendChild(row);
     });
+  }
+
+  /** The parts of the page that depend on who is signed in. */
+  function renderAccount() {
+    const email = account.email();
+    state.dom.accountRow.hidden = !window.Checkout.onWeb();
+    state.dom.accountEmail.textContent = email || '';
+    state.dom.accountBtn.textContent = window.I18n.t(email ? 'signOut' : 'signIn');
+    if (!state.dom.storeModal.hidden) renderStore();
   }
 
   function renderAchievements() {
@@ -1161,6 +1203,7 @@
     modalFocusReturn.push(document.activeElement);
     overlay.hidden = false;
     if (id === 'storeModal') renderStore();
+    if (id === 'storeModal' || id === 'settingsModal') account.refresh();
     if (id === 'achievementsModal') renderAchievements();
     if (id === 'rulesModal' && window.Tutorial) window.Tutorial.reset();
     const target = overlay.querySelector('.tut-next:not([hidden])') || modalFocusables(overlay)[0];
@@ -1252,6 +1295,7 @@
       // A daily in progress belonged to the deleted account.
       if (deleted && onServerPuzzle() && state.run.isActive) showMenu();
       showToast(window.I18n.t(deleted ? 'deleteOnlineDone' : 'deleteOnlineNone'));
+      account.refresh();
     } catch (err) {
       console.warn('Deleting online data failed:', err.message);
       await setCloudSave(wasEnabled);
@@ -1515,20 +1559,30 @@
   }
 
   let archiveRequest = 0;
-  async function openArchive() {
+  function openArchive() {
+    if (state.dom.archiveModal.hidden) openModal('archiveModal');
+    return loadArchive();
+  }
+
+  async function loadArchive() {
     const list = state.dom.archiveList;
     const language = window.I18n.getLanguage();
     const request = ++archiveRequest; // a slow earlier reply must not replace a newer list
     list.textContent = window.I18n.t('archiveLoading');
-    openModal('archiveModal');
     try {
       const entries = await SupabaseClient.listArchive(language);
       if (request !== archiveRequest) return;
       list.textContent = entries.length ? '' : window.I18n.t('archiveEmpty');
       entries.forEach((entry) => list.appendChild(archiveRow(entry, language)));
     } catch (err) {
+      if (request !== archiveRequest) return;
+      if (err.message === 'The archive is locked') { // not bought (the server's answer)
+        await account.refresh();
+        if (request === archiveRequest) account.renderPaywall(list);
+        return;
+      }
       console.warn('Daily Word Archive failed to load:', err.message);
-      if (request === archiveRequest) list.textContent = window.I18n.t('dailyOffline');
+      list.textContent = window.I18n.t('dailyOffline');
     }
   }
 
@@ -1679,6 +1733,7 @@
     state.dom.rulesBtn.addEventListener('click', () => openModal('rulesModal'));
     state.dom.achievementsBtn.addEventListener('click', () => openModal('achievementsModal'));
     state.dom.storeBtn.addEventListener('click', () => openModal('storeModal'));
+    state.dom.accountBtn.addEventListener('click', () => (account.email() ? account.signOut() : account.signIn()));
     state.dom.settingsBtn.addEventListener('click', () => openModal('settingsModal'));
     state.dom.audioToggleBtn.addEventListener('click', toggleAudio);
     state.dom.alphabetToggleBtn.addEventListener('click', toggleAlphabet);
@@ -1813,6 +1868,8 @@
     applySettingsToUi();
     updateShardsDisplay();
     updateStatsDisplay();
+    // Before the first cloud sync, so it runs under the right account.
+    const signIn = await account.completeFromUrl();
     if (state.profile.settings.cloudSaveEnabled) syncToCloud();
 
     let envAnalyticsEnabled = false;
@@ -1835,6 +1892,9 @@
     renderLevelLocks();
     selectDifficulty(levelOpen('medium') ? 'medium' : 'easy');
     ANALYTICS.track('game_start', { version, wordCount: WORDSDB.wordCount() });
+    // Signing in or out in another tab.
+    window.addEventListener('storage', (e) => { if (e.key === 'supabase_session') account.refresh(); });
+    account.welcome(signIn);
 
     // The walkthrough opens by itself on a visitor's very first visit only.
     // The flag is saved immediately, so closing the tab mid-way never repeats it;

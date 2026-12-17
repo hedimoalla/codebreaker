@@ -9,6 +9,8 @@
   const ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVpbWRzdXVyb3lzcWFqdHVsdGh4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODk5MTQyODcsImV4cCI6MjEwNTQ5MDI4N30.F73d3BRq5uhT9uVB9DlewBL2Da8w1nMhdJa587JX6Y0';
 
   const SESSION_KEY = 'supabase_session';
+  const PENDING_KEY = 'codebreaker:signin'; // the email a sign-in link was just sent to
+  const PENDING_MS = 60 * 60 * 1000; // links expire after an hour
   let session = null;
   let refreshing = null;
 
@@ -27,6 +29,7 @@
     if (!response.ok) {
       const error = new Error(body?.message || body?.msg || body?.error_description || `HTTP ${response.status}`);
       error.status = response.status;
+      error.code = body?.error_code || body?.code;
       throw error;
     }
     return body;
@@ -122,6 +125,91 @@
     if (e.key === SESSION_KEY && !e.newValue) session = null;
   });
 
+  // ---- Email sign-in ----
+  /** The signed-in player as the server sees them now, or null. */
+  async function getUser() {
+    const sess = await getSession();
+    if (!sess) return null;
+    const user = await request('/auth/v1/user', {}, sess.access_token);
+    // Remember a newly confirmed email, unless another tab has changed accounts meanwhile.
+    if (user?.email !== sess.user.email && readStoredSession()?.access_token === sess.access_token) {
+      session = { ...sess, user };
+      localStorage.setItem(SESSION_KEY, JSON.stringify(session));
+    }
+    return user;
+  }
+
+  function pendingSignIn() {
+    try {
+      const pending = JSON.parse(localStorage.getItem(PENDING_KEY));
+      return pending && Date.now() - pending.at < PENDING_MS ? pending : null;
+    } catch {
+      return null;
+    }
+  }
+
+  /**
+   * Emails a sign-in link. A new address is added to this device's anonymous
+   * account, which keeps its progress; a known address signs in to its account.
+   */
+  async function requestEmailSignIn(address, redirectTo, buy) {
+    const email = address.trim().toLowerCase();
+    const query = `?redirect_to=${encodeURIComponent(redirectTo)}`;
+    const sess = await ensureSession();
+    try {
+      await request(`/auth/v1/user${query}`, { method: 'PUT', body: JSON.stringify({ email }) }, sess.access_token);
+    } catch (err) {
+      if (err.code !== 'email_exists') throw err;
+      await request(`/auth/v1/otp${query}`, { method: 'POST', body: JSON.stringify({ email, create_user: false }) });
+    }
+    localStorage.setItem(PENDING_KEY, JSON.stringify({ email, buy: Boolean(buy), at: Date.now() }));
+  }
+
+  /**
+   * Takes the tokens from an emailed link. Only accepted if this browser asked
+   * for a link to that same address, so a crafted link can't swap accounts.
+   */
+  async function completeSignIn(hash) {
+    const params = new URLSearchParams(hash.replace(/^#/, ''));
+    const accessToken = params.get('access_token');
+    const pending = pendingSignIn();
+    if (!accessToken || !params.get('refresh_token') || !pending) return { error: true };
+    const user = await request('/auth/v1/user', {}, accessToken);
+    if (user?.email?.toLowerCase() !== pending.email) return { error: true };
+    storeSession({
+      access_token: accessToken,
+      refresh_token: params.get('refresh_token'),
+      expires_at: Number(params.get('expires_at')) || undefined,
+      expires_in: Number(params.get('expires_in')) || 3600,
+      user
+    });
+    localStorage.removeItem(PENDING_KEY);
+    return { email: user.email, buy: pending.buy };
+  }
+
+  /** Signs out this device only; the account and its purchase stay. */
+  async function signOutHere() {
+    try {
+      const sess = await getSession();
+      if (sess) await request('/auth/v1/logout?scope=local', { method: 'POST' }, sess.access_token);
+    } catch {
+      // Forgetting the login locally is what matters.
+    }
+    localStorage.removeItem(PENDING_KEY);
+    clearSession();
+  }
+
+  /** Whether this account has bought the archive. */
+  async function ownsArchive() {
+    if (!(await getSession())) return false;
+    try {
+      return (await rpc('archive_allowed', {})) === true;
+    } catch (err) {
+      console.warn('Could not check the purchase:', err.message);
+      return false;
+    }
+  }
+
   async function fetchProfile() {
     const sess = await getSession();
     if (!sess) throw new Error('No session — sign in first');
@@ -192,6 +280,11 @@
     getSession,
     signOut,
     deleteMyData,
+    getUser,
+    requestEmailSignIn,
+    completeSignIn,
+    signOutHere,
+    ownsArchive,
     fetchProfile,
     upsertProfile,
     fetchLeaderboard,
