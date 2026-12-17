@@ -1,266 +1,205 @@
 # CodeBreaker
 
-Crack scrambled A=1..Z=26 number ciphers to reveal hidden words. Multi-language support (EN/FR), cloud save with Supabase authentication, and a daily challenge system. A single codebase (vanilla HTML/CSS/JS, no framework) ships to Windows, macOS, Linux, the web, and iOS/Android.
+A word puzzle in English and French. Each letter of a hidden word becomes a number (A=1 … Z=26), the numbers are shuffled and written with no separators, and you work out the word. It is plain HTML/CSS/JS with no framework, and the same `src/` folder runs on the web, in Electron, and in Capacitor (iOS/Android).
 
 ## Features
 
-**Core Game**
-- A=1..Z=26 cipher with cumulative-sum anti-ambiguity hints
-- Progressive difficulty (Easy/Medium/Hard)
-- Multi-interpretation detection with warnings
-- Scribble canvas for working through puzzles
-- Synthesized audio feedback
-- Soft-currency (Shards) economy and hints
+### Practice
 
-**Phase 1: Multi-Language Support**
-- English and French word lists (~140k EN / ~98k FR valid guesses; ~11k EN / ~15k FR curated answers; 2,000+ daily 5-letter words per language)
-- Proper diacritical normalization (é→E, ç→C, etc.)
-- Language-aware SQLite database with `lang` column
-- Automatic language selection from UI menu
+- Three difficulty levels. Words get longer and hints fewer at round 5:
 
-**Phase 2: Cloud Save + Supabase**
-- Optional Supabase integration (anonymous sign-in, no account required)
-- Cloud profile sync with local fallback
-- Row-level security for user privacy
-- Settings toggle to enable cloud save in-game
+  | Level | Rounds 1–4 | Round 5 onwards |
+  | --- | --- | --- |
+  | Easy | 4 letters, 3 running totals | 5 letters, 2 running totals |
+  | Medium | 6 letters, 2 running totals | 7 letters, 1 running total |
+  | Hard | 8 letters, 1 running total | 9–11 letters, 1 running total |
 
-**Daily Challenge**
-- One 5-letter puzzle per day, resets at UTC midnight
-- Same word for all players (deterministic selection)
-- Never repeats words via server-side tracking
-- Streak counter and best-round tracking
-- Completion stats screen with solve time
+- Three attempts per puzzle. Guesses that are not real words are free.
+- Any real word with the same letters that matches the running totals is accepted.
+- A warning when the digits can be read as more than one word.
+- A scribble area for notes, an interactive tutorial, achievements and synthesized sound.
+- Shards: a soft currency earned by solving, spent on hints.
 
-**Platform Support**
-- Web: http://localhost:8080 (or any static host)
-- Electron desktop (Windows/macOS/Linux)
-- Mobile: iOS/Android via Capacitor
-- Offline-first design (local SQLite, optional cloud sync)
+### Daily challenge
 
-**Infrastructure**
-- Supabase backend (Postgres + Auth + REST API)
-- Anonymous authentication by default
-- Client-side word database (SQL.js WASM)
-- Zero external dependencies for casual play
+- One 5-letter word per language per day, the same for every player. It changes at midnight UTC.
+- The server picks the word and checks each guess. The word is not sent to the browser until the game ends.
+- The streak counts days with at least one solved daily, in either language.
+- Needs a network connection. Practice needs no server.
 
-**Future Phases**
-- Phase 3: Google Sign-In linking for cross-device accounts
-- Phase 4: Ranked mode with server-side anti-cheat + leaderboard
+### Languages and accounts
 
-## Project Structure
-
-```
-CodeBreaker/
-├── src/                           # game (ships as-is to web/mobile/desktop)
-│   ├── index.html                 # menu, game UI, modals
-│   ├── styles.css                 # centered layout, dark/light theme
-│   ├── game.js                    # cipher logic, canvas, audio, UI, persistence
-│   ├── constants.js               # difficulty tiers (Easy/Medium/Hard)
-│   ├── words-db.js                # SQLite query layer (sql.js), language-aware
-│   ├── i18n.js                    # internationalization (EN/FR) + theme toggle
-│   ├── analytics.js               # event logging (disabled by default)
-│   ├── supabase-client.js         # cloud save via REST API (optional)
-│   ├── privacy.html
-│   ├── data/words.sqlite          # generated, not committed
-│   └── vendor/sql-js/             # generated, not committed
-├── data/
-│   ├── words-fallback.json        # small EN list (fallback)
-│   ├── words-source.json          # gitignored — your licensed EN word list
-│   ├── words-source.example.json  # template
-│   └── words-french.json          # FR list (~560 words, normalized)
-├── supabase/
-│   └── migrations/
-│       ├── 20250920000001_init.sql                    # profiles, leaderboard, ranked tables
-│       ├── 20250920000002_daily_challenges.sql        # daily challenge table
-│       └── 20260923000001_daily_word_pool.sql         # enhanced daily word pool
-├── scripts/
-│   ├── build-word-db.js           # data/*.json -> src/data/words.sqlite (EN + FR)
-│   ├── prepare-vendor.js          # vendor sql.js WASM runtime
-│   ├── build-web.js               # src/ -> www/
-│   ├── build-steam.ps1
-│   ├── build-mobile.ps1
-│   └── release.ps1
-├── mobile/                        # Capacitor (iOS/Android)
-├── steam/                         # Steam distribution
-├── src-tauri/                     # Tauri (alternative desktop packager)
-├── build/                         # Electron builder resources
-├── assets/                        # icons (icon.ico/.icns/.png)
-├── main.js / preload.js           # Electron entry point
-├── electron-builder.json
-├── package.json
-└── README.md                      # this file
-```
+- The interface, word lists, privacy policy and credits are in English and French. Accents are folded (é → E, ç → C) to fit the cipher.
+- Optional cloud save, switched on in Settings. It signs in anonymously: no email or password.
 
 ## Quick start
 
+Needs Node.js 18 or later.
+
 ```bash
-npm install                 # builds word DB + vendors sql.js (postinstall)
-npm start                    # run the desktop app (Electron)
+npm install          # copies sql.js into src/vendor/ and builds the word database
+npm run web:serve    # builds www/ and opens it at http://localhost:8080
+npm start            # or run the desktop app (Electron)
+npm test             # word database, difficulty, streak, cloud save and translation tests
 ```
 
-For the web version:
-```bash
-npm run web:serve           # builds www/ and serves it at http://localhost:8080
+`src/guard.js` discourages peeking with browser developer tools. It is off on localhost and on touch devices; add `?guard=1` to the URL to try it locally. It is a deterrent only: the real protection for the daily word is that the server keeps it.
+
+## Project structure
+
+```
+CodeBreaker/
+├── src/                        # the game, copied as is to www/
+│   ├── index.html              # menu, game screen, modals
+│   ├── styles.css              # layout and themes
+│   ├── game.js                 # puzzles, scoring, economy, achievements, persistence
+│   ├── constants.js            # difficulty tiers, rewards, streak rules
+│   ├── i18n.js                 # EN/FR strings and theme switching
+│   ├── tutorial.js             # interactive tutorial
+│   ├── words-db.js             # word database queries (sql.js)
+│   ├── supabase-client.js      # sign-in, profile and daily calls over REST
+│   ├── cloud-sync.js           # merges the local and cloud profiles
+│   ├── guard.js                # developer tools deterrent
+│   ├── analytics.js            # local event log, off by default
+│   ├── privacy.html            # privacy policy (EN/FR)
+│   ├── credits.html            # word list credits (EN/FR)
+│   ├── legal.css, legal.js     # shared by the two pages above
+│   ├── assets/                 # favicon
+│   ├── data/words.sqlite       # generated, not committed
+│   └── vendor/sql-js/          # generated, not committed
+├── data/
+│   ├── lists/                  # curated EN and FR word lists, with their licence
+│   ├── words-fallback.json     # small EN list, used if data/lists/ is missing
+│   ├── words-french.json       # small FR list, used if data/lists/ is missing
+│   └── words-source.example.json   # template for a private EN list
+├── supabase/migrations/        # database schema and server functions
+├── scripts/                    # word database, word lists, web build, release helpers
+├── test/                       # node --test
+├── main.js, preload.js         # Electron entry point
+├── mobile/                     # Capacitor config and icon
+├── src-tauri/                  # Tauri config (alternative desktop packager)
+├── steam/                      # Steam upload scaffolding
+├── assets/                     # app icons
+└── .env.example                # settings read by the Electron app
 ```
 
-To rebuild the word database (multi-language support):
-```bash
-npm run db:build            # reads English + French sources, outputs words.sqlite
-npm test                    # verify the word DB
-npm run words:curate -- --src <dir>  # regenerate data/lists/ (see data/lists/CREDITS.md)
-```
+## Supabase (daily challenge and cloud save)
 
-## Supabase Setup (Optional Cloud Features)
+The project URL and anon key are set in [src/supabase-client.js](src/supabase-client.js) (`PROJECT_URL`, `ANON_KEY`). The anon key is meant to be public; row-level security and the server functions control what it can reach.
 
-Cloud save, daily challenges, and future ranked mode require a Supabase project.
+To use your own project:
 
-**Create a free Supabase project:**
-1. Go to [supabase.com](https://supabase.com)
-2. Create a new project (or use an existing one)
-3. Go to **Settings → API** and copy the project URL and anon key
-4. Create `src/.env.local` (gitignored):
-   ```
-   VITE_SUPABASE_URL=https://your-project.supabase.co
-   VITE_SUPABASE_ANON_KEY=your-anon-key
-   ```
+1. Create a project at [supabase.com](https://supabase.com).
+2. Put its URL and anon key (**Settings → API**) in `src/supabase-client.js`.
+3. Under **Authentication**, enable anonymous sign-ins. Both the daily and cloud save need them.
+4. In the **SQL Editor**, run every file in `supabase/migrations/` in filename order:
 
-**Enable authentication:**
-1. Go to **Authentication → Providers**
-2. Enable **Anonymous** (for cloud save without passwords)
-3. Optionally enable **Google** for Phase 3 (account linking)
+   | Migration | Purpose |
+   | --- | --- |
+   | `20250920000001_init.sql` | Profiles and ranked-mode tables |
+   | `20250920000002_daily_challenges.sql` | Daily challenge table |
+   | `20260923000001_daily_word_pool.sql` | Daily word pool and scheduled jobs (`pg_cron`) |
+   | `20261006000001_enforce_rls.sql` | Row-level security |
+   | `20261006000002_daily_challenges_read_policy.sql` | Read policy for daily challenges |
+   | `20261214000001_daily_word_pool_expand.sql` | More pool words |
+   | `20261216000001_profiles_grants.sql` | Cloud save access |
+   | `20261216000002_daily_word_pool_trim.sql` | Keeps only everyday words in the pool |
+   | `20261216000003_server_daily.sql` | Server-side daily (`daily_start`, `daily_guess`) |
+   | `20261216000004_daily_alternates.sql` | Accepted anagrams of pool words |
+   | `20261216000005_daily_lockdown.sql` | Stops the daily word being read directly |
 
-**Apply database migrations:**
-1. Go to **SQL Editor**
-2. Copy and run each migration from `supabase/migrations/`:
-   - `20250920000001_init.sql` — profiles, words, ranked_sessions, leaderboard
-   - `20250920000002_daily_challenges.sql` — daily challenge table + constraints
-   - `20260923000001_daily_word_pool.sql` — enhanced daily word pool (replaces the above)
-3. Then, in order:
-   - `20261006000001_enforce_rls.sql` and `20261006000002_daily_challenges_read_policy.sql` — row-level security
-   - `20261216000001_profiles_grants.sql` — cloud save access
-   - `20261216000002_daily_word_pool_trim.sql` — everyday words only in the daily pool
-   - `20261216000003_server_daily.sql` and `20261216000004_daily_alternates.sql` — the server checks daily guesses
-   - `20261216000005_daily_lockdown.sql` — stops the daily word being read directly (run once the app using the server check is live)
+On a project that already has players, run the last one only after the version of the app that uses the server-side daily is live.
 
-The daily word is picked automatically and checked on the server, so it needs anonymous sign-in enabled. Scheduling uses the `pg_cron` extension.
+## Word lists
 
-The app will automatically:
-- Sign users in anonymously when they enable Cloud Save
-- Sync progress to the cloud
-- Check daily challenge guesses on the server (the word stays there until the game ends)
-- Track streaks and leaderboard entries (future phases)
+Words are not hardcoded in JavaScript. `npm run db:build` compiles them into `src/data/words.sqlite`, which [`sql.js`](https://github.com/sql-js/sql.js) queries in the browser.
 
-## Word Lists
+| Language | Accepted guesses | Puzzle answers | Daily pool |
+| --- | --- | --- | --- |
+| English | about 140,000 | 7,200 | about 1,100 |
+| French | about 98,000 | 7,000 | about 900 |
 
-The word lists are **not hardcoded in JavaScript** — they live in a real SQLite database (`src/data/words.sqlite`), queried at runtime via [`sql.js`](https://github.com/sql-js/sql.js) (a WASM SQLite build that works identically in Electron, the browser, and Capacitor).
+Words are 4 to 11 letters. The database has one table:
 
-**English words:**
-- `data/words-fallback.json` — small **committed** list (~250 words). Works out of the box.
-- `data/words-source.json` — gitignored; drop your own licensed list here (e.g., NASPA/OWL2023).
-
-**French words:**
-- `data/words-french.json` — committed list (~560 words). Normalized to unaccented uppercase for A=1..Z=26 cipher compatibility.
-
-**Multi-language schema:**
-The SQLite database has a `lang` column supporting future languages:
 ```sql
-CREATE TABLE words (
-  word TEXT NOT NULL,
-  length INTEGER NOT NULL,
-  lang TEXT NOT NULL,      -- 'en', 'fr', etc.
-  PRIMARY KEY (word, lang)
-);
+words(lang, word, length, common)   -- primary key (lang, word); common = 1 means it can be an answer
 ```
 
-The build script (`scripts/build-word-db.js`) reads both sources and tags each word. Run after changes:
+- **Remove an answer:** add it to `data/lists/exclude.en.txt` or `exclude.fr.txt`, then run `npm run db:build`. It stays a valid guess.
+- **Regenerate the lists** from the public sources: `npm run words:curate -- --src <dir>`. See [data/lists/CREDITS.md](data/lists/CREDITS.md) for the files to download.
+- **Private English list:** if `data/words-source.json` exists (gitignored), its words are added as answers. Builds made with it differ from builds made from a fresh clone.
+- **Daily words** live in Supabase, not in this database. After adding words to the pool, run `node scripts/build-daily-alternates.js` and apply the regenerated SQL.
+
+## Building
+
+`npm run db:build` output and `src/vendor/` are not committed, so run `npm install` before building on a new machine or CI host.
+
+### Web
+
 ```bash
-npm run db:build
+npm run build        # deletes and rewrites www/
 ```
 
-## Building for each target
+Upload the contents of `www/` to any static host (Cloudflare Pages, Netlify, GitHub Pages, itch.io). The daily challenge and cloud save also need the Supabase project above.
 
-### Windows / macOS / Linux (Electron)
-```
+### Desktop (Electron)
+
+```bash
 npm run build:win
-npm run build:mac      # must run on macOS (or a macOS CI runner)
+npm run build:mac    # on macOS only
 npm run build:linux
 ```
-Output goes to `dist/`. Packaging config is in `electron-builder.json`.
 
-### Windows / macOS / Linux (Tauri — smaller binaries, alternative to Electron)
-```
-npm run tauri:icon      # once, to generate src-tauri/icons/ from assets/icon.png
+Output goes to `dist/`. Configuration is in `electron-builder.json`.
+
+### Desktop (Tauri)
+
+```bash
+npm run tauri:icon   # once
 npm run tauri:dev
 npm run tauri:build
 ```
-Requires the [Rust toolchain](https://www.rust-lang.org/tools/install) and
-platform build tools (see [Tauri prerequisites](https://tauri.app/v1/guides/getting-started/prerequisites)).
 
-### Web (browser / itch.io)
-```
-npm run build            # writes a static bundle to www/
-```
-Upload the contents of `www/` anywhere that serves static files (itch.io,
-GitHub Pages, Netlify, S3, ...). No server-side code is required.
+Needs the [Rust toolchain](https://www.rust-lang.org/tools/install) and the [Tauri prerequisites](https://tauri.app/v1/guides/getting-started/prerequisites). The content security policy in `src-tauri/tauri.conf.json` does not allow Supabase yet, so add `https://*.supabase.co` to its `connect-src` before relying on the daily or cloud save.
 
 ### iOS / Android (Capacitor)
+
+```bash
+npm run cap:add:android      # once
+npm run cap:add:ios          # once, macOS with Xcode
+npm run cap:sync             # after changing src/
+npm run cap:open:android     # or cap:open:ios
 ```
-npm run cap:add:android          # once
-npm run cap:add:ios              # once, macOS + Xcode only
-.\scripts\build-mobile.ps1       # builds www/ and runs `cap sync`
-npm run cap:open:android         # or cap:open:ios
-```
-From there, build/sign/submit using Android Studio / Xcode as normal. Run
-`npm run cap:assets` (after editing `mobile/resources/icon.png`) to generate
-full platform icon sets.
+
+Run `npm run cap:assets` after changing `mobile/resources/icon.png`.
 
 ### Steam
-See `steam/README.md`. Short version: `.\scripts\build-steam.ps1` builds the
-Windows app and stages `steam_appid.txt`; uploading requires your own
-Steamworks partner AppID and the Steamworks SDK (not included, partner-only).
 
-## Monetization & IAP
+See [steam/README.md](steam/README.md). `.\scripts\build-steam.ps1` builds and stages the Windows app; uploading needs your own Steamworks AppID and SDK.
 
-`src/game.js` implements a full local economy:
-- **Shards** — soft currency earned by solving puzzles, spent on hints
-- **IAP Catalog** — ad-free, shard packs, hint packs, cosmetic themes (simulated locally)
+## Payments and ads
 
-**Current Status:**
-- Purchases are simulated locally — `purchase()` grants entitlements and logs to console
-- Does not connect to real payment processors
+Nothing is charged. The store in `src/game.js` (ad removal, shard and hint packs, themes, season pass) only simulates purchases, the neon and gold themes can be chosen for free in Settings, and no ads are shown. Real payments would need purchases recorded and checked on the server.
 
-**To ship for real money:**
-- Steam: Steamworks microtransactions via main process IPC
-- iOS/Android: Capacitor IAP plugin (StoreKit / Google Play Billing) + server validation
-- Web: Stripe or similar payment processor integrated via Edge Functions
+## Privacy and data
 
-Currently, the focus is on cloud features (Phase 2-4) rather than monetization.
-Monetization can be added once the ranked mode and leaderboard are live.
+| Feature | Stored on the device | Sent to Supabase |
+| --- | --- | --- |
+| Practice | Progress and settings | Nothing |
+| Daily challenge | Result and streak | Anonymous ID, time opened, wrong guesses, whether it was solved or finished |
+| Cloud save (opt-in) | Progress and settings | Anonymous ID and game progress |
 
-## Privacy & Data
+Progress is kept in `localStorage` (web and mobile) or a `save.json` file (Electron). The published policy is [src/privacy.html](src/privacy.html); update it when what is collected changes.
 
-The app follows a **privacy-first** design:
+## Not built yet
 
-**Casual Mode (Default)**
-- Nothing leaves your device
-- All progress stored locally (localStorage on web, JSON file in Electron)
-- Works 100% offline
+- Leaderboard and ranked mode (some tables exist).
+- Email or Google sign-in, so progress can follow a player to another device.
+- An archive of past daily words.
+- Real payments.
 
-**Cloud Save Mode (Optional)**
-- Requires explicit opt-in via Settings → "Cloud Save"
-- Syncs game progress to Supabase (Postgres database)
-- Uses anonymous authentication (no password or email required)
-- Subject to Supabase's privacy policy and terms
-
-**Daily Challenge**
-- Fetches today's word from server (public, non-identifying)
-- Server never learns your identity unless you enable Cloud Save
-- Streak/completion stats synced only if Cloud Save is enabled
-
-Update `src/privacy.html` before shipping to production. It currently states
-that nothing leaves the device, which is true by default but should be updated
-to reflect optional Supabase integration and daily challenge data retrieval.
+Practice progress and shards are calculated on the device, so a player can edit them. Do not use them for rankings or paid items as they stand.
 
 ## License
 
-MIT — see `LICENSE`. The word lists are not covered by it: see [data/lists/LICENSE.md](data/lists/LICENSE.md).
+MIT, see [LICENSE](LICENSE). The word lists are not covered by it: see [data/lists/LICENSE.md](data/lists/LICENSE.md).
