@@ -314,7 +314,7 @@
       'bestRoundValue', 'lifetimeCorrectValue', 'achievementsCountValue', 'alphabetGrid',
       'storeModal', 'storeItems', 'achievementsModal', 'achievementsList',
       'settingsModal', 'audioToggleCheckbox', 'hapticsToggle', 'hapticsRow', 'skipToPuzzle', 'inkThemeSelect', 'adsStatusLabel', 'cloudSaveToggle',
-      'appVersionValue', 'aboutVersionLabel', 'aboutModal', 'resetProgressBtn',
+      'appVersionValue', 'aboutVersionLabel', 'aboutModal', 'resetProgressBtn', 'deleteOnlineBtn',
       'toast', 'loadingOverlay', 'loadingText', 'footerVersion',
       'languageSelect', 'themeSelect',
       'enLangBtn', 'frLangBtn',
@@ -1257,6 +1257,34 @@
     showToast(window.I18n.t('progressReset'));
   }
 
+  async function deleteOnlineData() {
+    if (!window.confirm(window.I18n.t('deleteOnlineConfirm'))) return;
+    const button = state.dom.deleteOnlineBtn;
+    button.disabled = true;
+    // Nothing may upload again while, or after, the data is being deleted.
+    const wasEnabled = Boolean(state.profile.settings.cloudSaveEnabled);
+    const setCloudSave = async (enabled) => {
+      state.profile.settings.cloudSaveEnabled = enabled;
+      applySettingsToUi();
+      await Persistence.saveLocal(state.profile);
+    };
+    clearTimeout(cloudTimer);
+    try {
+      await setCloudSave(false);
+      await cloud.idle();
+      const deleted = await SupabaseClient.deleteMyData();
+      // A daily in progress belonged to the deleted account.
+      if (deleted && state.mode === 'daily' && state.run.isActive) showMenu();
+      showToast(window.I18n.t(deleted ? 'deleteOnlineDone' : 'deleteOnlineNone'));
+    } catch (err) {
+      console.warn('Deleting online data failed:', err.message);
+      await setCloudSave(wasEnabled);
+      showToast(window.I18n.t('deleteOnlineFailed'));
+    } finally {
+      button.disabled = false;
+    }
+  }
+
   let cloudTimer = null;
   function persistProfile() {
     // Saved at once, so another tab never builds on an older copy. Only the upload waits.
@@ -1639,6 +1667,7 @@
     });
 
     state.dom.resetProgressBtn.addEventListener('click', resetAllProgress);
+    state.dom.deleteOnlineBtn.addEventListener('click', deleteOnlineData);
 
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Enter' && !e.target.matches('button, .letter-box, .scribble-pad')) submitGuess();

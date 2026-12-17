@@ -33,9 +33,10 @@
                 <li><strong>Cloud save (off unless you turn it on):</strong> a copy of your progress and
                 settings is stored under the same anonymous ID.</li>
             </ul>
-            <p>Our database is hosted by Supabase, which, like any web server, also processes your IP
-            address when the game connects, as does the company hosting the web version. We currently
-            keep online data with no expiry date.</p>
+            <p>Our database is hosted by Supabase. When your anonymous ID is created, Supabase's sign-in
+            system stores your IP address and browser type with it. Like any web server, Supabase also
+            processes your IP address whenever the game connects, as does the company hosting the web
+            version. We currently keep online data with no expiry date.</p>
 
             <h2>What is stored on your device</h2>
             <p>Your progress (rounds, correct guesses, shards, achievements, daily results) and your
@@ -51,12 +52,15 @@
             <ul>
                 <li>Settings → "Reset All Progress" erases your progress. If cloud save is on, the cloud
                 copy is replaced too.</li>
-                <li>This does not delete the daily challenge records or your anonymous ID on our server.
-                Clearing the site's data or deleting the app's data only removes what is on your
-                device.</li>
-                <li>To ask for your online data to be deleted, contact us at the address below. Because
-                the data is not linked to your name or email, we may not be able to tell which records
-                are yours.</li>
+                <li>Settings → "Delete my online data" removes your anonymous ID from our server, with
+                the daily challenge records and cloud copy stored under it, and turns cloud save off.
+                Progress on your device is kept. Playing the daily challenge or turning cloud save on
+                again creates a new anonymous ID. The button does not erase the security and server logs
+                that Supabase keeps, which can include your IP address.</li>
+                <li>Clearing the site's data or deleting the app's data only removes what is on your
+                device. Use the button first: afterwards the game can no longer tell which records are
+                yours, and because they are not linked to your name or email, we may not be able to
+                either.</li>
             </ul>
 
             <h2>Analytics</h2>
@@ -110,9 +114,11 @@
                 copie de votre progression et de vos paramètres est conservée sous le même identifiant
                 anonyme.</li>
             </ul>
-            <p>Notre base de données est hébergée par Supabase qui, comme tout serveur web, traite aussi
-            votre adresse IP lorsque le jeu se connecte, tout comme l’hébergeur de la version web. Nous
-            conservons actuellement les données en ligne sans date d’expiration.</p>
+            <p>Notre base de données est hébergée par Supabase. À la création de votre identifiant
+            anonyme, le système de connexion de Supabase enregistre avec lui votre adresse IP et le type
+            de votre navigateur. Comme tout serveur web, Supabase traite aussi votre adresse IP à chaque
+            connexion du jeu, tout comme l’hébergeur de la version web. Nous conservons actuellement les
+            données en ligne sans date d’expiration.</p>
 
             <h2>Ce qui est enregistré sur votre appareil</h2>
             <p>Votre progression (manches, mots trouvés, fragments, réalisations, résultats des défis)
@@ -130,12 +136,16 @@
             <ul>
                 <li>Paramètres → « Réinitialiser la progression » efface votre progression. Si la
                 sauvegarde cloud est activée, la copie en ligne est également remplacée.</li>
-                <li>Cela ne supprime ni les enregistrements du défi du jour ni votre identifiant anonyme
-                sur notre serveur. Effacer les données du site ou de l’application ne supprime que ce
-                qui se trouve sur votre appareil.</li>
-                <li>Pour demander la suppression de vos données en ligne, contactez-nous à l’adresse
-                ci-dessous. Comme ces données ne sont liées ni à votre nom ni à votre adresse e-mail, il
-                est possible que nous ne puissions pas identifier les vôtres.</li>
+                <li>Paramètres → « Supprimer mes données en ligne » retire de notre serveur votre
+                identifiant anonyme, ainsi que les résultats du défi du jour et la copie cloud qui y
+                sont associés, et désactive la sauvegarde cloud. La progression sur votre appareil est
+                conservée. Jouer au défi du jour ou réactiver la sauvegarde cloud crée un nouvel
+                identifiant anonyme. Le bouton n’efface pas les journaux de sécurité et de serveur que
+                conserve Supabase, qui peuvent contenir votre adresse IP.</li>
+                <li>Effacer les données du site ou de l’application ne supprime que ce qui se trouve sur
+                votre appareil. Utilisez d’abord le bouton : ensuite le jeu ne saura plus quels
+                enregistrements sont les vôtres et, comme ils ne sont liés ni à votre nom ni à votre
+                adresse e-mail, nous ne le saurons peut-être pas non plus.</li>
             </ul>
 
             <h2>Mesure d’audience</h2>

@@ -105,6 +105,23 @@
     clearSession();
   }
 
+  /**
+   * Erases this player's rows and anonymous account on the server, then forgets
+   * the login. Returns false if this device has no login, so nothing to erase.
+   */
+  async function deleteMyData() {
+    const sess = await getSession();
+    if (!sess) return false;
+    await request('/rest/v1/rpc/delete_my_data', { method: 'POST', body: '{}' }, sess.access_token);
+    clearSession();
+    return true;
+  }
+
+  // Another tab signed out or deleted the account: drop the copy held in memory.
+  root.addEventListener?.('storage', (e) => {
+    if (e.key === SESSION_KEY && !e.newValue) session = null;
+  });
+
   async function fetchProfile() {
     const sess = await getSession();
     if (!sess) throw new Error('No session — sign in first');
@@ -169,6 +186,7 @@
     ensureSession,
     getSession,
     signOut,
+    deleteMyData,
     fetchProfile,
     upsertProfile,
     fetchLeaderboard,

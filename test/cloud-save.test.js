@@ -25,6 +25,11 @@ globalThis.fetch = async (url, options = {}) => {
   log.push(`${method} ${pathname}`);
   if (pathname === '/auth/v1/signup') return reply(200, token(`user${++signups}`));
   if (pathname === '/auth/v1/token') return reply(200, token(JSON.parse(options.body).refresh_token.replace('refresh-', '')));
+  if (pathname === '/rest/v1/rpc/delete_my_data') {
+    if (down) return reply(503, { message: 'unavailable' });
+    rows.delete((options.headers.Authorization || '').replace('Bearer access-', ''));
+    return new Response(null, { status: 204 });
+  }
   if (pathname === '/rest/v1/profiles') {
     if (down) return reply(503, { message: 'unavailable' });
     const id = (options.headers.Authorization || '').replace('Bearer access-', '');
@@ -102,4 +107,17 @@ test('an expired login is renewed instead of creating a second account', async (
   await cloud.sync();
   assert.strictEqual(signups, 1);
   assert.ok(log.includes('POST /auth/v1/token'));
+});
+
+test('deleting online data erases the row and forgets the login', async () => {
+  await fresh();
+  await syncFor(profile()).sync();
+  down = true;
+  await assert.rejects(Client.deleteMyData());
+  assert.ok(await Client.getSession(), 'a failed delete keeps the login, so it can be retried');
+  down = false;
+  assert.strictEqual(await Client.deleteMyData(), true);
+  assert.strictEqual(rows.size, 0);
+  assert.strictEqual(await Client.getSession(), null);
+  assert.strictEqual(await Client.deleteMyData(), false);
 });

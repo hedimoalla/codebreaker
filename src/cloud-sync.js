@@ -108,7 +108,10 @@
       return next;
     }
 
-    return { sync };
+    /** Resolves once uploads already queued have finished. */
+    const idle = () => queue;
+
+    return { sync, idle };
   }
 
   const CloudSync = { create, mergeProfiles, toRow, fromRow };

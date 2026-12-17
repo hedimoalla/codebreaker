@@ -106,8 +106,9 @@ To use your own project:
    | `20261216000003_server_daily.sql` | Server-side daily (`daily_start`, `daily_guess`) |
    | `20261216000004_daily_alternates.sql` | Accepted anagrams of pool words |
    | `20261216000005_daily_lockdown.sql` | Stops the daily word being read directly |
+   | `20261217000001_delete_my_data.sql` | Lets players delete their online data |
 
-On a project that already has players, run the last one only after the version of the app that uses the server-side daily is live.
+On a project that already has players, run `daily_lockdown` only after the version of the app that uses the server-side daily is live.
 
 ## Word lists
 
@@ -177,6 +178,8 @@ Nothing is charged. The store in `src/game.js` (ad removal, shard and hint packs
 | Practice | Progress and settings | Nothing |
 | Daily challenge | Result and streak | Anonymous ID, time opened, wrong guesses, whether it was solved or finished |
 | Cloud save (opt-in) | Progress and settings | Anonymous ID and game progress |
+
+**Settings → Delete my online data** removes the anonymous account and everything stored under it.
 
 Progress is kept in `localStorage` (web and mobile) or a `save.json` file (Electron). The published policy is [src/privacy.html](src/privacy.html); update it when what is collected changes.
 
