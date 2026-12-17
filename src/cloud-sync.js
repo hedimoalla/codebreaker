@@ -38,6 +38,8 @@
     return profile;
   }
 
+  const constants = () => root.CONSTANTS || require('./constants');
+
   /** Nothing earned on either side is lost. */
   function mergeProfiles(local, cloud) {
     const higher = (key) => Math.max(local[key] || 0, cloud[key] || 0);
@@ -66,7 +68,8 @@
       settings: {
         ...cloud.settings,
         ...local.settings,
-        adsFree: Boolean(local.settings?.adsFree || cloud.settings?.adsFree)
+        adsFree: Boolean(local.settings?.adsFree || cloud.settings?.adsFree),
+        levelProgress: constants().mergeLevels(local.settings?.levelProgress, cloud.settings?.levelProgress)
       },
       dailyStreak: latestDaily.dailyStreak || 0,
       lastDailyPlayDate: latestDaily.lastDailyPlayDate || null

@@ -12,6 +12,8 @@
   'use strict';
 
   const CONFIG = CONSTANTS.CONFIG;
+  // Taken once at load, so replacing window.CONSTANTS later doesn't open a level.
+  const { LEVEL_UNLOCKS, readLevels, isUnlocked, addLevelSolve } = CONSTANTS;
   const THEME_COLORS = { default: 'var(--text)', neon: '#39ff14', gold: '#d4af37' };
 
   // ===========================================================================
@@ -292,7 +294,7 @@
       roundIsAmbiguous: false,
       isActive: true
     },
-    difficulty: 'medium',
+    difficulty: 'easy',
     dom: {},
   };
 
@@ -349,6 +351,7 @@
     getProfile: () => state.profile,
     onChange: () => {
       Persistence.saveLocal(state.profile);
+      renderLevelLocks();
       applySettingsToUi();
       updateShardsDisplay();
       updateStatsDisplay();
@@ -618,6 +621,8 @@
   }
 
   function startNewRound() {
+    // Whatever asked for this round, a locked level is never dealt.
+    if (!levelOpen(state.difficulty)) selectDifficulty('easy');
     showSubmitButton();
     resetRoundUi();
     clearScribble(); // notes belong to the previous puzzle
@@ -657,7 +662,7 @@
       ? i18n.t('dailyChallenge')
       : state.mode === 'archive'
       ? `${i18n.t('archive')} · ${formatPuzzleDate(state.run.dailyDate)}`
-      : `${i18n.t('difficulty').replace('—', i18n.t(state.difficulty))} (${i18n.t('round')} ${state.run.round})`;
+      : `${i18n.t('difficulty').replace('—', i18n.t(state.difficulty))} (${i18n.t('round')} ${state.run.round})${unlockProgressText()}`;
   }
 
   function renderAmbiguity(matches) {
@@ -873,9 +878,11 @@
       state.profile.fastestSolveMs = solveMs;
     }
     if (state.run.roundIsAmbiguous) state.profile.solvedAmbiguousCount += 1;
+    const opened = state.mode === 'casual' ? countLevelSolve() : null;
 
     const i18n = window.I18n;
-    validityText.innerHTML = `🎉 ${i18n.t('correctGuess')} +${shardsEarned}◆${timed ? ` &nbsp; (${formatDuration(solveMs)})` : ''}`;
+    const openedText = opened ? i18n.t('levelUnlocked', { level: i18n.t(opened) }) : '';
+    validityText.innerHTML = `🎉 ${i18n.t('correctGuess')} +${shardsEarned}◆${timed ? ` &nbsp; (${formatDuration(solveMs)})` : ''}${openedText ? `<br>${openedText}` : ''}`;
 
     const unlocked = checkAchievements(state.profile);
 
@@ -885,6 +892,9 @@
     ANALYTICS.track('guess_correct', { round: state.run.round, attempts: state.run.attemptsThisRound, solveMs, shardsEarned });
 
     if (unlocked.length) announceAchievements(unlocked);
+    // After any achievement messages, so neither hides the other.
+    if (openedText) setTimeout(() => showToast(openedText), unlocked.length * 1400);
+    renderRoundHints();
 
     if (state.run.round % 5 === 0) AdManager.showInterstitial();
 
@@ -1071,6 +1081,7 @@
     document.querySelectorAll('[data-i18n-label]').forEach((el) => { el.setAttribute('aria-label', i18n.t(el.dataset.i18nLabel)); });
     document.querySelectorAll('[data-i18n-placeholder]').forEach((el) => { el.placeholder = i18n.t(el.dataset.i18nPlaceholder); });
     renderDailyMenuState();
+    renderLevelLocks();
     state.dom.languageSelect.value = i18n.getLanguage();
     state.dom.themeSelect.value = i18n.getTheme();
 
@@ -1263,6 +1274,7 @@
     applySettingsToUi();
     updateShardsDisplay();
     updateStatsDisplay();
+    renderLevelLocks();
     await Persistence.save(state.profile);
     startNewRound();
     closeModal('settingsModal');
@@ -1324,6 +1336,7 @@
     updateShardsDisplay();
     updateStatsDisplay();
     renderDailyMenuState();
+    renderLevelLocks();
   }
 
   // ===========================================================================
@@ -1363,6 +1376,7 @@
 
   function showMenu() {
     renderDailyMenuState();
+    renderLevelLocks();
     // Animated tiles left on the board can bleed through the home screen. Every round rebuilds them.
     state.dom.letterContainer.innerHTML = '';
     state.dom.gameMenu.classList.remove('hidden');
@@ -1435,7 +1449,48 @@
     AudioFX.click();
   }
 
+  // ---- Level locks ----
+  const levelOpen = (level) => isUnlocked(state.profile.settings.levelProgress, level);
+
+  /** "Solve 5 Easy words to unlock · 3/5" */
+  function lockText(level, key) {
+    const { after, solves } = LEVEL_UNLOCKS[level];
+    const done = readLevels(state.profile.settings.levelProgress)[after];
+    return window.I18n.t(key, { level: window.I18n.t(after), target: window.I18n.t(level), n: solves, left: solves - done, done });
+  }
+
+  /** Shown during a round while the next level is still locked. */
+  function unlockProgressText() {
+    const next = Object.keys(LEVEL_UNLOCKS).find((level) => LEVEL_UNLOCKS[level].after === state.difficulty);
+    return next && !levelOpen(next) ? ` · 🔒 ${lockText(next, 'levelProgressHint')}` : '';
+  }
+
+  /** Counts a practice solve. Returns the level it just unlocked, if any. */
+  function countLevelSolve() {
+    const locked = Object.keys(LEVEL_UNLOCKS).filter((level) => !levelOpen(level));
+    state.profile.settings.levelProgress = addLevelSolve(state.profile.settings.levelProgress, state.difficulty);
+    return locked.find(levelOpen) || null;
+  }
+
+  function renderLevelLocks() {
+    document.querySelectorAll('.difficulty-btn').forEach((btn) => {
+      const level = btn.dataset.difficulty;
+      const locked = !levelOpen(level);
+      const icon = btn.querySelector('.difficulty-icon');
+      if (!icon.dataset.icon) icon.dataset.icon = icon.textContent;
+      icon.textContent = locked ? '🔒' : icon.dataset.icon;
+      btn.classList.toggle('locked', locked);
+      btn.setAttribute('aria-disabled', String(locked)); // still clickable, to say how to unlock it
+      btn.querySelector('.difficulty-desc').textContent = locked ? lockText(level, 'levelLocked') : window.I18n.t(`${level}Desc`);
+    });
+    if (!levelOpen(state.difficulty)) selectDifficulty('easy');
+  }
+
   function selectDifficulty(difficulty) {
+    if (!levelOpen(difficulty)) {
+      showToast(lockText(difficulty, 'levelLockedToast'));
+      return;
+    }
     state.difficulty = difficulty;
     document.querySelectorAll('.difficulty-btn').forEach((btn) => {
       btn.classList.toggle('active', btn.dataset.difficulty === difficulty);
@@ -1825,7 +1880,8 @@
     state.dom.loadingOverlay.hidden = true;
     updateUILanguage();
     showMenu();
-    selectDifficulty('medium');
+    renderLevelLocks();
+    selectDifficulty(levelOpen('medium') ? 'medium' : 'easy');
     ANALYTICS.track('game_start', { version, wordCount: WORDSDB.wordCount() });
 
     // The walkthrough opens by itself on a visitor's very first visit only.

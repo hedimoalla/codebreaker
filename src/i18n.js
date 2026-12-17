@@ -93,7 +93,11 @@
       rule6Title: '6. Hints.',
       rule6Text: 'Spend Shards to instantly reveal one letter. Shards are earned by solving puzzles — more for solving on your first try, and a bonus if the round had a multiple-interpretation warning.',
       rule7Title: '7. Difficulty.',
-      rule7Text: 'Word length increases as your round number climbs, and fewer cumulative-sum checkpoints are shown at higher difficulty.',
+      rule7Text: 'Word length increases as your round number climbs, and fewer cumulative-sum checkpoints are shown at higher difficulty. Medium unlocks after you solve 4 words on Easy, and Hard after 3 words on Medium. They don\'t need to be in a row.',
+      levelLocked: 'Solve {n} {level} words to unlock · {done}/{n}',
+      levelLockedToast: '🔒 {target} is locked. Solve {left} more on {level}.',
+      levelProgressHint: '{target} {done}/{n}',
+      levelUnlocked: '🔓 {level} unlocked! Choose it on the home screen.',
 
       // Store modal
       store: 'Store',
@@ -339,7 +343,11 @@
       rule6Title: '6. Indices.',
       rule6Text: 'Dépensez des fragments pour révéler instantanément une lettre. Les fragments sont gagnés en résolvant des énigmes — plus pour résoudre au premier essai, et un bonus si la manche avait un avertissement d\'interprétations multiples.',
       rule7Title: '7. Difficulté.',
-      rule7Text: 'La longueur du mot augmente à mesure que votre numéro de manche augmente, et moins de points de contrôle de somme cumulative sont affichés à une difficulté plus élevée.',
+      rule7Text: 'La longueur du mot augmente à mesure que votre numéro de manche augmente, et moins de points de contrôle de somme cumulative sont affichés à une difficulté plus élevée. Le niveau Moyen se débloque après 4 mots trouvés en Facile, et le niveau Difficile après 3 mots trouvés en Moyen. Ils n’ont pas besoin d’être consécutifs.',
+      levelLocked: 'Trouvez {n} mots en {level} pour débloquer · {done}/{n}',
+      levelLockedToast: '🔒 Niveau {target} verrouillé. Encore {left} à trouver en {level}.',
+      levelProgressHint: '{target} {done}/{n}',
+      levelUnlocked: '🔓 Niveau {level} débloqué ! Choisissez-le sur l’écran d’accueil.',
 
       // Store modal
       store: 'Boutique',

@@ -628,6 +628,9 @@ label {
 .difficulty-btn:hover { border-color: var(--accent); transform: translateY(-1px); }
 .difficulty-btn.active { border-color: var(--accent); background: var(--accent-soft); box-shadow: 0 0 0 3px var(--accent-soft); }
 .difficulty-icon { font-size: 1.5rem; }
+.difficulty-btn.locked { cursor: not-allowed; border-style: dashed; }
+.difficulty-btn.locked:hover { border-color: var(--line); transform: none; }
+.difficulty-btn.locked .difficulty-name { opacity: 0.55; }
 .difficulty-btn > div:last-child { flex: 1; }
 .difficulty-name { display: block; font-weight: 700; color: var(--text); }
 .difficulty-desc { display: block; font-size: 0.82rem; color: var(--text-dim); }

@@ -31,6 +31,56 @@
     return tiers.filter((t) => round >= t.minRound).pop() || tiers[0];
   }
 
+  /* Practice levels open in order: solve enough words on one to unlock the next. */
+  const LEVEL_UNLOCKS = Object.freeze({
+    medium: Object.freeze({ after: 'easy', solves: 4 }),
+    hard: Object.freeze({ after: 'medium', solves: 3 })
+  });
+
+  /*
+   * The solve counts are saved with a checksum, so editing them in the browser's
+   * storage locks the levels again instead of opening them. This is not proof
+   * against someone who reads this file and works out the checksum.
+   */
+  function sealLevels(easy, medium) {
+    let h = 2166136261;
+    const text = `levels:${easy}:${medium}:codebreaker`;
+    for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619);
+    return (h >>> 0).toString(36);
+  }
+
+  function levelProgress(easy, medium) {
+    return { easy, medium, seal: sealLevels(easy, medium) };
+  }
+
+  /** The saved counts, or zeros if they are missing or were changed by hand. */
+  function readLevels(saved) {
+    return saved && saved.seal === sealLevels(saved.easy, saved.medium)
+      ? { easy: saved.easy, medium: saved.medium }
+      : { easy: 0, medium: 0 };
+  }
+
+  function isUnlocked(saved, level) {
+    if (level === 'easy') return true;
+    const rule = LEVEL_UNLOCKS[level];
+    return Boolean(rule) && isUnlocked(saved, rule.after) && readLevels(saved)[rule.after] >= rule.solves;
+  }
+
+  /** Progress after solving a word on `level`. A locked level earns nothing. */
+  function addLevelSolve(saved, level) {
+    const counts = readLevels(saved);
+    const rule = Object.values(LEVEL_UNLOCKS).find((r) => r.after === level);
+    if (rule && isUnlocked(saved, level)) counts[level] = Math.min(rule.solves, counts[level] + 1);
+    return levelProgress(counts.easy, counts.medium);
+  }
+
+  /** For cloud save: keeps whichever side got further. */
+  function mergeLevels(a, b) {
+    const x = readLevels(a);
+    const y = readLevels(b);
+    return levelProgress(Math.max(x.easy, y.easy), Math.max(x.medium, y.medium));
+  }
+
   /**
    * Repeatable stand-in for Math.random (FNV-1a hash of the seed, then
    * mulberry32), so every device builds the same daily puzzle.
@@ -82,6 +132,11 @@
 
   const CONSTANTS = {
     DIFFICULTY_TIERS,
+    LEVEL_UNLOCKS,
+    readLevels,
+    isUnlocked,
+    addLevelSolve,
+    mergeLevels,
     CONFIG,
     tierFor,
     seededRandom,

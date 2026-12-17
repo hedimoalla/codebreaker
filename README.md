@@ -14,6 +14,7 @@ A word puzzle in English and French. Each letter of a hidden word becomes a numb
   | Medium | 6 letters, 2 running totals | 7 letters, 1 running total |
   | Hard | 8 letters, 1 running total | 9–11 letters, 1 running total |
 
+- Medium unlocks after 4 words solved on Easy, and Hard after 3 on Medium. The counts are checksummed, so editing the saved data does not unlock a level.
 - Three attempts per puzzle. Guesses that are not real words are free.
 - Any real word with the same letters that matches the running totals is accepted.
 - A warning when the digits can be read as more than one word.
@@ -192,7 +193,7 @@ Progress is kept in `localStorage` (web and mobile) or a `save.json` file (Elect
 - Email or Google sign-in, so progress can follow a player to another device.
 - Real payments.
 
-Practice progress and shards are calculated on the device, so a player can edit them. Do not use them for rankings or paid items as they stand.
+Practice progress and shards are calculated on the device, so a player can edit them. The level locks stop ordinary tricks, not someone who rewrites the game's code in their browser. Do not use them for rankings or paid items as they stand.
 
 ## License
 
