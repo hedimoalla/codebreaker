@@ -609,7 +609,9 @@ label {
 .menu-content h2::before { content: '> '; color: var(--accent); }
 /* The logo stands in for the game's name, without the "> " in front. */
 .home-brand h2::before, .title-block h1::before { content: none; }
-.brand-logo { display: block; width: 240px; max-width: 100%; height: auto; border-radius: var(--radius-md); }
+.brand-logo { display: block; width: 220px; max-width: 100%; height: auto; margin-bottom: var(--space-2); }
+.logo-dark, :root.dark-mode .logo-light { display: none; }
+:root.dark-mode .logo-dark { display: block; }
 .menu-subtitle { color: var(--text-dim); font-size: 0.95rem; margin-bottom: var(--space-5); }
 
 .menu-section { margin-bottom: var(--space-5); }
