@@ -68,6 +68,7 @@ CodeBreaker/
 │   ├── privacy.html            # privacy policy (EN/FR)
 │   ├── credits.html            # word list credits (EN/FR)
 │   ├── terms.html, refunds.html    # terms of sale and refund policy (EN/FR)
+│   ├── pricing.html                # what is free, what the archive costs (EN/FR)
 │   ├── legal.css, legal.js     # shared by the four pages above
 │   ├── assets/                 # favicon
 │   ├── data/words.sqlite       # generated, not committed
