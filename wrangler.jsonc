@@ -1,0 +1,7 @@
+// Cloudflare hosting: serves the web build (`npm run build` writes it to www/).
+// "name" must match the Worker's name in the Cloudflare dashboard.
+{
+  "name": "codebreaker",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./www" }
+}
